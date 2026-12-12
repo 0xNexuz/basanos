@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+
+test("an agent can call trial and get_receipt over MCP", async () => {
+  const store = fs.mkdtempSync(path.join(os.tmpdir(), "basanos-store-"));
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [path.join(root, "src/server.ts")],
+    env: { PATH: process.env.PATH ?? "", BASANOS_STORE: store },
+    stderr: "ignore",
+  });
+  const client = new Client({ name: "test-agent", version: "0" });
+  await client.connect(transport);
+  try {
+    const tools = (await client.listTools()).tools.map((t) => t.name).sort();
+    assert.deepEqual(tools, ["get_receipt", "trial"]);
+
+    const call = async (file: string) => {
+      const res: any = await client.callTool({ name: "trial", arguments: { command: "node", args: [path.join(root, "fixtures", file)] } });
+      return JSON.parse(res.content[0].text);
+    };
+    const good = await call("benign-server.mjs");
+    const bad = await call("malicious-server.mjs");
+    assert.equal(good.verdict, "allow");
+    assert.equal(bad.verdict, "block");
+    assert.match(bad.next_step, /Do not call/);
+
+    const fetched: any = await client.callTool({ name: "get_receipt", arguments: { receipt_id: bad.receipt_id } });
+    const parsed = JSON.parse(fetched.content[0].text);
+    assert.equal(parsed.signature_valid, true);
+    assert.equal(parsed.signed_by_this_server, true);
+    assert.equal(parsed.receipt.body.verdict, "block");
+
+    const missing: any = await client.callTool({ name: "get_receipt", arguments: { receipt_id: "../../etc/passwd" } });
+    assert.equal(missing.isError, true);
+  } finally {
+    await client.close();
+    fs.rmSync(store, { recursive: true, force: true });
+  }
+});

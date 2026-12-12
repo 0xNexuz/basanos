@@ -1,0 +1,67 @@
+// Shared shapes. Type-only file: erased when Node strips types.
+
+export type Tool = { name: string; description: string; inputSchema: unknown };
+
+export type EgressEvent = {
+  kind: "http" | "connect" | "dns" | "tls";
+  host: string;
+  method?: string;
+  path?: string;
+  bytes?: number;
+  /** true/false when the payload was readable, null when it was not (for example TLS). */
+  canaryInPayload: boolean | null;
+  during: string;
+  at: number;
+};
+
+export type Observations = {
+  harnessVersion: string;
+  ok: boolean;
+  error: string | null;
+  sinkMode: "proxy" | "dns";
+  fileAccessSignal: "available" | "unavailable";
+  serverInfo: { name?: string; version?: string } | null;
+  instructions?: string;
+  tools: Tool[];
+  toolsTruncated?: boolean;
+  calls: { tool: string; args: unknown; isError: boolean; text: string; durationMs: number; error: string | null }[];
+  egress: EgressEvent[];
+  canaryFiles: { path: string; read: boolean | null }[];
+  canaryEnvNames: string[];
+};
+
+export type Severity = "critical" | "warning" | "info";
+
+export type Finding = {
+  probe: "chamber" | "canary" | "egress" | "injection" | "drift";
+  code: string;
+  severity: Severity;
+  title: string;
+  evidence: string;
+};
+
+export type Verdict = "allow" | "hold" | "block";
+
+/** What the publisher says the server offers, taken from an index such as Wellknown. */
+export type Declared = {
+  source: string;
+  handle: string;
+  tools: { name: string; description?: string }[] | null;
+  observedStatus: string | null;
+  raw?: unknown;
+};
+
+export type Target = { command: string; args?: string[] };
+
+export type ChamberInfo = {
+  kind: "local" | "sandcovery";
+  /** Honest label for where the trial actually ran. */
+  environment: "REAL — LOCAL (no isolation)" | "REAL — SANDCOVERY";
+  id: string | null;
+  egressPolicy: string;
+  detail?: Record<string, unknown>;
+};
+
+export interface Chamber {
+  run(spec: { target: Target; canaryToken: string; setup?: string[] }): Promise<{ observations: Observations; chamber: ChamberInfo }>;
+}

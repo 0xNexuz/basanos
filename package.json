@@ -1,0 +1,26 @@
+{
+  "name": "basanos",
+  "version": "0.1.0",
+  "description": "Trial before trust: detonate an unknown MCP server in a sandbox with canary secrets before your agent calls it.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "basanos-mcp": "src/server.ts"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.ts",
+    "trial:local": "node src/cli.ts",
+    "mcp": "node src/server.ts",
+    "trial:sandcovery": "node src/cli.ts --chamber sandcovery"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^3.25.0"
+  },
+  "optionalDependencies": {
+    "@sandcovery/sdk": "^0.43.0"
+  }
+}

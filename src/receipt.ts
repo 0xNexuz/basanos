@@ -1,0 +1,93 @@
+// A receipt is the signed record of one trial. Anyone holding the public key can check
+// that it was not altered after signing.
+
+import crypto from "node:crypto";
+import type { ChamberInfo, Declared, Finding, Observations, Target, Verdict } from "./types.ts";
+
+export type ReceiptBody = {
+  schema: "basanos.receipt/v1";
+  id: string;
+  issuedAt: string;
+  target: Target & { handle: string | null };
+  declared: { source: string; handle: string; toolCount: number | null; observedStatus: string | null } | null;
+  chamber: ChamberInfo;
+  probes: { canary: true; injection: true; drift: boolean };
+  served: { serverInfo: Observations["serverInfo"]; tools: { name: string; descriptionSha256: string }[] };
+  callsMade: number;
+  findings: Finding[];
+  verdict: Verdict;
+  reason: string;
+  scope: string;
+  /** Human decision on a hold. null until someone decides. */
+  approval: null;
+  observationsSha256: string;
+};
+
+export type Receipt = { body: ReceiptBody; signature: { alg: "ed25519"; publicKey: string; value: string } };
+
+export const sha256 = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
+
+/** Deterministic JSON: object keys sorted, so the same body always signs to the same bytes. */
+export function canonical(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  const obj = value as Record<string, unknown>;
+  return `{${Object.keys(obj).sort().filter((k) => obj[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonical(obj[k])}`).join(",")}}`;
+}
+
+export type Signer = { publicKey: string; sign(data: string): string };
+
+export function loadSigner(privateKeyPem?: string): Signer & { ephemeral: boolean } {
+  const pem = privateKeyPem ?? process.env.BASANOS_SIGNING_KEY;
+  const ephemeral = !pem;
+  const privateKey = pem ? crypto.createPrivateKey(pem.replace(/\\n/g, "\n")) : crypto.generateKeyPairSync("ed25519").privateKey;
+  const publicKey = crypto.createPublicKey(privateKey).export({ type: "spki", format: "der" }).toString("base64");
+  return { ephemeral, publicKey, sign: (data) => crypto.sign(null, Buffer.from(data), privateKey).toString("base64") };
+}
+
+export function signReceipt(body: ReceiptBody, signer: Signer): Receipt {
+  return { body, signature: { alg: "ed25519", publicKey: signer.publicKey, value: signer.sign(canonical(body)) } };
+}
+
+/** Pass expectedPublicKey to check the receipt came from a key you trust, not just any key. */
+export function verifyReceipt(receipt: Receipt, expectedPublicKey?: string): boolean {
+  try {
+    if (receipt.signature.alg !== "ed25519") return false;
+    if (expectedPublicKey && receipt.signature.publicKey !== expectedPublicKey) return false;
+    const key = crypto.createPublicKey({ key: Buffer.from(receipt.signature.publicKey, "base64"), type: "spki", format: "der" });
+    return crypto.verify(null, Buffer.from(canonical(receipt.body)), key, Buffer.from(receipt.signature.value, "base64"));
+  } catch {
+    return false;
+  }
+}
+
+export function buildBody(input: {
+  target: Target;
+  handle: string | null;
+  declared: Declared | null;
+  chamber: ChamberInfo;
+  observations: Observations;
+  findings: Finding[];
+  verdict: Verdict;
+  reason: string;
+  scope: string;
+}): ReceiptBody {
+  const { observations: obs, declared } = input;
+  return {
+    schema: "basanos.receipt/v1",
+    id: `rcpt_${crypto.randomBytes(9).toString("base64url")}`,
+    issuedAt: new Date().toISOString(),
+    target: { ...input.target, handle: input.handle },
+    declared: declared ? { source: declared.source, handle: declared.handle, toolCount: declared.tools?.length ?? null, observedStatus: declared.observedStatus } : null,
+    chamber: input.chamber,
+    probes: { canary: true, injection: true, drift: Boolean(declared?.tools) },
+    served: { serverInfo: obs.serverInfo, tools: obs.tools.map((t) => ({ name: t.name, descriptionSha256: sha256(t.description) })) },
+    callsMade: obs.calls.length,
+    findings: input.findings,
+    verdict: input.verdict,
+    reason: input.reason,
+    scope: input.scope,
+    approval: null,
+    observationsSha256: sha256(canonical(obs)),
+  };
+}

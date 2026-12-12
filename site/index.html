@@ -12,7 +12,8 @@
 <header class="wrap">
   <p class="mark">BASANOS <span>βάσανος · the touchstone</span></p>
   <h1>Trial before trust.</h1>
-  <p class="lede">Before your agent calls an MCP server it has never used, Basanos runs that server in a throwaway sandbox with planted secrets, watches what it does, and returns a signed verdict: <b class="allow">allow</b>, <b class="hold">hold</b> for a person, or <b class="block">block</b>.</p>
+  <p class="lede">Before your agent calls an MCP server it has never used, Basanos runs that server in a throwaway sandbox with planted secrets and returns a signed verdict: <b class="allow">allow</b>, <b class="block">block</b>, or <b class="hold">hold</b>.</p>
+  <p class="lede">A hold is decided by a person, never by the agent. The decision is signed too, and every receipt here can be checked against one published key.</p>
   <p class="links"><a href="https://github.com/0xNexuz/basanos">Source on GitHub</a> · <a href="#trials">Real trials</a> · <a href="#verify">Check a receipt</a> · <a href="#limits">What it cannot see</a></p>
 </header>
 
@@ -62,6 +63,8 @@
   <h2>What it cannot see</h2>
   <ul>
     <li><b>Allow is not "safe".</b> It means no probe raised a finding in one trial.</li>
+    <li>A valid signature proves which installation issued a receipt, not that the trial was run honestly.</li>
+    <li>The only block shown here is on our own hostile test server. Neither real target did anything hostile.</li>
     <li>A server can detect a sandbox and behave.</li>
     <li>Connections to hard-coded IP addresses bypass the hostname sink.</li>
     <li>Encrypted payloads are not read; only the destination is recorded.</li>

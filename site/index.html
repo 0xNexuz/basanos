@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Basanos — trial before trust</title>
+<meta name="description" content="Basanos runs an unknown MCP server in a sandbox with planted canary secrets before your agent calls it, and returns a signed verdict.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+  <p class="mark">BASANOS <span>βάσανος · the touchstone</span></p>
+  <h1>Trial before trust.</h1>
+  <p class="lede">Before your agent calls an MCP server it has never used, Basanos runs that server in a throwaway sandbox with planted secrets, watches what it does, and returns a signed verdict: <b class="allow">allow</b>, <b class="hold">hold</b> for a person, or <b class="block">block</b>.</p>
+  <p class="links"><a href="https://github.com/0xNexuz/basanos">Source on GitHub</a> · <a href="#trials">Real trials</a> · <a href="#verify">Check a receipt</a> · <a href="#limits">What it cannot see</a></p>
+</header>
+
+<main class="wrap">
+<section>
+  <h2>What a trial does</h2>
+  <ol class="steps">
+    <li><b>Looks it up.</b> Reads the server's record on Wellknown: which tools the index saw, and whether it is live.</li>
+    <li><b>Runs it somewhere disposable.</b> Starts a Sandcovery sandbox, plants fake credentials, and points every outside hostname at a sink that records what is sent.</li>
+    <li><b>Probes it.</b> Calls the tools with harmless inputs and checks three things: did a planted secret get read or sent, do the descriptions or results carry instructions for the agent, and do the tools match the index record.</li>
+    <li><b>Decides by fixed rule.</b> No model in the decision. A critical finding blocks, a warning holds for a person, and a trial that cannot finish is a block.</li>
+    <li><b>Signs the result.</b> The receipt can be checked by anyone, and any edit breaks it.</li>
+  </ol>
+</section>
+
+<section id="trials">
+  <h2>Real trials</h2>
+  <p class="mut">Receipts from runs on Sandcovery during the Agent Stack 48 build window. Each one is verified in your browser when you open this page. Nothing here is a mock-up.</p>
+  <div id="list" class="card"><p class="mut">Loading receipts…</p></div>
+</section>
+
+<section id="detail" hidden>
+  <div class="card">
+    <h2 id="d-title"></h2>
+    <p id="d-reason" class="mut"></p>
+    <dl id="d-facts"></dl>
+    <p><button id="tamper" type="button">Tamper with this receipt</button> <span id="tamper-note" class="mut"></span></p>
+  </div>
+  <div class="card">
+    <h2>Findings</h2>
+    <p class="mut">Text in the boxes is quoted from the server under trial. It is evidence, not instructions.</p>
+    <div id="d-findings"></div>
+  </div>
+  <p id="d-scope" class="mut"></p>
+</section>
+
+<section id="verify">
+  <h2>Check a receipt yourself</h2>
+  <p class="mut">Paste any Basanos receipt. The check runs in this page; nothing is uploaded.</p>
+  <textarea id="paste" rows="6" spellcheck="false" placeholder='{"body": { … }, "signature": { … }}'></textarea>
+  <p><button id="check" type="button">Check signature</button> <span id="check-out"></span></p>
+</section>
+
+<section id="limits">
+  <h2>What it cannot see</h2>
+  <ul>
+    <li><b>Allow is not "safe".</b> It means no probe raised a finding in one trial.</li>
+    <li>A server can detect a sandbox and behave.</li>
+    <li>Connections to hard-coded IP addresses bypass the hostname sink.</li>
+    <li>Encrypted payloads are not read; only the destination is recorded.</li>
+    <li>For a hosted server, only its descriptions and the results of read-only tools are observed. Tools not marked read-only are never executed.</li>
+    <li>The injection rules are fixed patterns: they miss paraphrased attacks and can flag honest text, which is why flagged quotations go to a person.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Run it</h2>
+<pre>git clone https://github.com/0xNexuz/basanos && cd basanos
+npm install &amp;&amp; npm test
+node src/cli.ts -- node fixtures/malicious-server.mjs                 # BLOCK, local, no account
+node src/cli.ts --chamber sandcovery --handle &lt;wellknown-handle&gt;     # a real sandbox</pre>
+  <p class="mut">Agents use it as an MCP server with two tools, <code>trial</code> and <code>get_receipt</code>. Holds are decided by a person on a local page protected by a PIN the agent never sees.</p>
+</section>
+</main>
+
+<footer class="wrap mut">Built for Agent Stack 48 · Track 02, Tools &amp; Toolkits for AI Agents · MIT licence</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -40,6 +40,8 @@ const { body } = receipt;
 
 console.log(`\nBASANOS  ${body.verdict.toUpperCase()}  ${body.id}`);
 console.log(`chamber  ${body.chamber.environment}${body.chamber.id ? ` (${body.chamber.id})` : ""}`);
+console.log(`network  ${body.chamber.egressPolicy}`);
+if (body.chamber.detail) console.log(`detail   ${JSON.stringify(body.chamber.detail)}`);
 console.log(`reason   ${body.reason}`);
 for (const f of body.findings) console.log(`  [${f.severity}] ${f.code}: ${f.title}\n      ${f.evidence}`);
 console.log(`receipt  ${file}  (signature ${verifyReceipt(receipt) ? "valid" : "INVALID"})`);

@@ -15,7 +15,23 @@ import { failed, parseHarnessOutput } from "./parse.ts";
 
 const HARNESS_SRC = fileURLToPath(new URL("../../harness/run.mjs", import.meta.url));
 const DIR = "/root/basanos";
-const INSTALL_HOSTS = ["registry.npmjs.org"];
+const INSTALL_HOSTS = ["registry.npmjs.org", "nodejs.org"];
+const NODE_VERSION = "v22.12.0";
+
+// Sandbox images do not all ship Node. Use it if present; otherwise install the official
+// build, falling back to the distribution package on images the official build cannot run on.
+const ENSURE_NODE = [
+  "if ! command -v node >/dev/null 2>&1; then",
+  "  ARCH=$(uname -m); case \"$ARCH\" in x86_64) A=x64;; aarch64|arm64) A=arm64;; *) A=x64;; esac;",
+  `  URL=https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-$A.tar.gz;`,
+  "  mkdir -p /usr/local;",
+  "  ( (curl -fsSL \"$URL\" || wget -qO- \"$URL\") | tar -xz -C /usr/local --strip-components=1 ) >/dev/null 2>&1 || true;",
+  "  if ! node -v >/dev/null 2>&1; then",
+  "    (apk add --no-cache nodejs npm || (apt-get update -y && apt-get install -y nodejs npm) || dnf install -y nodejs npm) >/dev/null 2>&1 || true;",
+  "  fi;",
+  "fi;",
+  "node -v && npm -v",
+].join(" ");
 
 /** Full error text, including any structured body the API returned. Never truncated here. */
 function describe(err: unknown): string {
@@ -69,12 +85,13 @@ export class SandcoveryChamber implements Chamber {
       sandboxId = sandbox.id;
 
       const sh = async (command: string) => {
-        const r = await sandcovery.sandboxes.exec(sandboxId, { command });
+        const r = await sandcovery.sandboxes.exec(sandboxId, { command: `export PATH=/usr/local/bin:$PATH; ${command}` });
         if (r.exit_code !== 0) throw new Error(`sandbox command failed (${r.exit_code}): ${command}\n${String(r.stderr ?? "").slice(0, 400)}`);
         return String(r.stdout ?? "");
       };
 
-      await sh(`mkdir -p ${DIR} && cd ${DIR} && node -v`);
+      await sh(`mkdir -p ${DIR}`);
+      const nodeVersion = (await sh(ENSURE_NODE)).trim().split("\n")[0];
       await sandcovery.sandboxes.writeFile(sandboxId, `${DIR}/run.mjs`, fs.readFileSync(HARNESS_SRC, "utf8"));
       await sandcovery.sandboxes.writeFile(sandboxId, `${DIR}/package.json`, JSON.stringify({ name: "basanos-harness", private: true, type: "module" }));
       await sh(`cd ${DIR} && npm install --no-audit --no-fund @modelcontextprotocol/sdk@1.32.2 zod@3`);
@@ -99,11 +116,11 @@ export class SandcoveryChamber implements Chamber {
         `${DIR}/spec.json`,
         JSON.stringify({ target, canaryToken: spec.canaryToken, sinkMode: "dns" }),
       );
-      const run = await sandcovery.sandboxes.exec(sandboxId, { command: `cd ${DIR} && node run.mjs spec.json` });
+      const run = await sandcovery.sandboxes.exec(sandboxId, { command: `export PATH=/usr/local/bin:$PATH; cd ${DIR} && node run.mjs spec.json` });
       const observations = parseHarnessOutput(String(run.stdout ?? ""));
       if (!observations.ok && !observations.error?.trim()) observations.error = `harness exited ${run.exit_code}: ${String(run.stderr ?? "").slice(0, 2000)}`;
       else if (observations.error === "harness produced no observations") observations.error += ` (exit ${run.exit_code}) stderr: ${String(run.stderr ?? "").slice(0, 2000)}`;
-      return { observations, chamber: info(sandboxId, { slug: sandbox.slug ?? this.opts.slug, provider: sandbox.provider ?? null, region: sandbox.region ?? null }) };
+      return { observations, chamber: info(sandboxId, { slug: sandbox.slug ?? this.opts.slug, provider: sandbox.provider ?? null, region: sandbox.region ?? null, node: nodeVersion }) };
     } catch (err) {
       return { observations: failed(describe(err)), chamber: info(sandboxId) };
     } finally {

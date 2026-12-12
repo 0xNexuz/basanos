@@ -386,6 +386,20 @@ async function initTry() {
       await loadIssuer();
       current = { receipt: data.receipt, decision: null };
       await render(current, false);
+      // Say what the verdict means for the visitor and where to go from here.
+      const v = data.receipt.body.verdict;
+      const link = (href, text) => { const a = el("a", "textlink", text); a.href = href; return a; };
+      const NEXT = {
+        hold: ["This trial is on hold", "A hold means the rules found something they cannot settle, so the agent is told to stop and ask. On a real install the operator opens a review page on their own machine, reads this evidence and approves or rejects with a PIN. This public demo has no approver, so the hold stays a hold.", [["receipt.html?id=rcpt_Xssh26Ho2D-_", "See a held trial that a person approved"], ["how.html", "How a hold is decided"]]],
+        block: ["This server is blocked", "The agent is told not to connect. A block can never be approved by anyone.", [["how.html", "How a verdict is reached"]]],
+        allow: ["Nothing was found", "The agent may connect. This says nothing was found under the conditions tested, not that the server is safe.", [["limits.html", "What a verdict does not mean"]]],
+      }[v];
+      if (NEXT) {
+        $("next-title").textContent = NEXT[0];
+        $("next-text").textContent = NEXT[1];
+        $("next-links").replaceChildren(...NEXT[2].flatMap(([h, t], i) => (i ? [" · ", link(h, t)] : [link(h, t)])));
+        $("next").hidden = false;
+      }
       $("live-result").hidden = false;
       status.textContent = "Done. This receipt was issued just now.";
       $("live-result").scrollIntoView({ behavior: "smooth", block: "start" });

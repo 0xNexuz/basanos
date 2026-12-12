@@ -45,7 +45,7 @@ VERIFIED by tests (51 pass):
 - An encrypted outbound connection is held with a statement that its contents were not seen.
 
 NOT DONE / UNVERIFIED:
-- Hosted trial function has never run on the deployment (keys not set).
+- Hosted trial on the deployment: hostile target run once from the Try page, BLOCK, rcpt_Nfc1BfHH59D2 (VERIFIED from the owner's screenshot). Other three targets not run from the site.
 - No decision signed with the new decision key is published yet. The published approval predates it and has no approver name.
 - Demo video. Run inside a real agent app. Trials of more than two real Wellknown servers.
 - CONCEAL_FROM_USER alone still blocks, with no override (can flag honest text such as "never show the user the internal id").

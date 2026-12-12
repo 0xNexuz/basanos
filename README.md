@@ -173,7 +173,7 @@ fixtures/                honest, hostile, hanging and hosted test servers
 | Trial from a Wellknown handle, hosted server | VERIFIED live |
 | Approval page and signed decisions | VERIFIED live from the command line and by tests |
 | Receipt checking against a pinned key, in the browser | VERIFIED: real receipts pass, edited and re-signed ones are rejected |
-| Hosted trial function on the demo site | TESTED against a stand-in sandbox only (same create, upload, run and destroy sequence). Not yet shown running on the deployment; it is off unless the deployment has its keys |
+| Hosted trial function on the demo site | VERIFIED on the deployment: the hostile test server was run from the Try it page on 2026-12-12 and returned BLOCK (receipt `rcpt_Nfc1BfHH59D2`, real Sandcovery sandbox). The other three targets have not been run from the site |
 | MCP server (`trial`, `get_receipt`) | VERIFIED by an automated MCP client; not yet exercised inside a desktop agent app |
 | Restricted outbound network in the sandbox | NOT AVAILABLE on the provider that served the trial; each receipt records the policy it actually got |
 | Local chamber | REAL — LOCAL, **no isolation**, for development only |

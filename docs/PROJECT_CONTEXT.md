@@ -9,7 +9,8 @@
 - VERIFIED by tests (36): harness, probes, verdict, receipts, MCP server, hosted trials, approval page.
 - VERIFIED live on Sandcovery (EC2 sandbox): malicious BLOCK, benign ALLOW, npm package via Wellknown handle `adeu`, hosted server via handle `agent-tools-x402-mcp-a2a-directory`.
 - First real-world false positive found and fixed: a hosted scanner that quotes attack phrases was blocked; quoted phrases now go to a human as a hold.
-- NOT DONE: live rerun after the false-positive fix, approval flow from a live agent, demo site, Wellknown claim, video, submission.
+- VERIFIED live: hosted handle held, then approved by a person on the local page (signed decision). Demo page live at https://basanos-one.vercel.app (Vercel project basanos, root directory site, deploys on push to main) with 4 real receipts.
+- NOT DONE: approval flow driven from a live agent session, Wellknown claim, final README pass, video, cover image, slides, submission.
 
 ## Next authorized actions (in order)
 

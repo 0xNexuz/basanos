@@ -4,6 +4,8 @@
 
 Built for Agent Stack 48 (lablab), Track 02: Tools & Toolkits for AI Agents.
 
+**Live demo:** https://basanos-one.vercel.app — real receipts from Sandcovery runs, each verified in your browser.
+
 ## What it checks
 
 | Probe | Question | How |

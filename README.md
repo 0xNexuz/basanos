@@ -74,7 +74,7 @@ The last row started as a false positive: the first version blocked the server f
 ```sh
 git clone https://github.com/0xNexuz/basanos && cd basanos
 npm install
-npm test                                              # 47 tests, no account needed
+npm test                                              # 51 tests, no account needed
 node src/cli.ts -- node fixtures/benign-server.mjs    # ALLOW  (local chamber, no isolation)
 node src/cli.ts -- node fixtures/malicious-server.mjs # BLOCK
 ```
@@ -189,6 +189,8 @@ fixtures/                honest, hostile, hanging and hosted test servers
 - Only behaviour triggered by the harmless inputs Basanos sends is exercised.
 - For a hosted server, only its descriptions and the results of read-only tools are observed. What it does on its own machine is invisible. "Read-only" is the server's own label; Basanos also skips tools whose names say they send, write or pay, but a mislabelled tool with an innocent name would be called.
 - npm packages are installed with install scripts disabled, so install-time behaviour is not observed and packages that need those scripts fail their trial.
+- **Encrypted traffic is opaque.** For an HTTPS connection Basanos records the destination, not the contents. A server that reads a planted environment secret and sends it over HTTPS gets a hold that says so, not a block. The published block was caught because the test server sent over plain HTTP.
+- Setup commands (`--setup`) run in the chamber before the trial and can change what is tested. Only the operator can pass them, from the command line; the agent-facing tool does not accept them, and they are written into the signed receipt.
 - The injection rules are fixed patterns. They miss paraphrased attacks and can flag honest text. Quoted phrases and lone mentions of a secrets file are held for a person, not blocked.
 - The approval PIN protects against an agent approving through the page. It does not protect against an agent that can read your terminal or the place you stored the PIN.
 - A valid signature proves a receipt came from the installation holding that key. It does not prove the trial was run honestly; you are trusting whoever holds the key.

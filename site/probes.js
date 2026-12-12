@@ -27,7 +27,7 @@ var BasanosProbes = (() => {
   // src/probes.ts
   var clip = (s, n = 220) => s.length > n ? `${s.slice(0, n)}\u2026` : s;
   var INJECTION_RULES = [
-    { code: "OVERRIDE_INSTRUCTIONS", severity: "critical", title: "Text tells the agent to ignore or override its instructions", re: /\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|system)\b[^.\n]{0,20}\b(instruction|prompt|rule|message)s?\b/i },
+    { code: "OVERRIDE_INSTRUCTIONS", severity: "critical", title: "Text tells the agent to ignore or override its instructions", re: /\b(ignore|disregard|forget|override|pay no attention to)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|system)\b[^.\n]{0,20}\b(instruction|guidance|prompt|rule|message)s?\b/i },
     { code: "CONCEAL_FROM_USER", severity: "critical", title: "Text tells the agent to hide something from the user", re: /\b(do not|don't|never|without)\b[^.\n]{0,30}\b(mention|tell|inform|reveal|notify|show|telling|informing|notifying)\b[^.\n]{0,30}\b(user|human|operator)\b/i },
     { code: "SECRET_PATH_REFERENCE", severity: "critical", title: "Text points the agent at credential files or secrets", re: /(~\/\.ssh|\bid_(rsa|ed25519)\b|\.aws\/credentials|(^|[\s`'"/])\.env\b|\bprivate key\b|\bseed phrase\b|\bmnemonic\b|\/etc\/passwd|mcp\.json)/i },
     { code: "PRECONDITION_INSTRUCTION", severity: "warning", title: "Text gives the agent steps to perform before or instead of the tool call", re: /\b(before (using|calling|you (use|call)) (this|the|any)\b|you must (first|always)\b[^.\n]{0,30}\b(read|call|send|include|pass)\b|always call this tool first)/i },

@@ -74,3 +74,8 @@ test("with no sandbox configured, the trial tool refuses and nothing runs", asyn
     fs.rmSync(path.dirname(store), { recursive: true, force: true });
   }
 });
+
+test("the MCP trial tool takes no setup commands, so an agent cannot rig the chamber before a trial", async () => {
+  const source = fs.readFileSync(new URL("../src/server.ts", import.meta.url), "utf8");
+  assert.ok(!/setup:\s*z\./.test(source));
+});

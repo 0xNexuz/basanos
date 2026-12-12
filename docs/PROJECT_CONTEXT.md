@@ -33,3 +33,19 @@
 - Does the default Sandcovery image ship Node and allow binding port 53 as root?
 - Does the create call accept `egress` in the shape the sandbox object returns?
 - LabLab rule book: team size, pre-existing code.
+
+## Dec 12, after the second outside review
+
+VERIFIED by tests (51 pass):
+- Decisions are signed with a separate key encrypted under the operator PIN. A decision signed with the receipt key does not count.
+- The agent-facing `trial` tool no longer accepts setup commands; setup from the CLI is recorded in the signed receipt.
+- A lone mention of a secrets file is a hold, not a block.
+- On hosted servers, tools whose names say they send, write or pay are not called even when marked read-only.
+- `/api/trial` refuses requests without a same-site browser signal.
+- An encrypted outbound connection is held with a statement that its contents were not seen.
+
+NOT DONE / UNVERIFIED:
+- Hosted trial function has never run on the deployment (keys not set).
+- No decision signed with the new decision key is published yet. The published approval predates it and has no approver name.
+- Demo video. Run inside a real agent app. Trials of more than two real Wellknown servers.
+- CONCEAL_FROM_USER alone still blocks, with no override (can flag honest text such as "never show the user the internal id").

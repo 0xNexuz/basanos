@@ -107,3 +107,9 @@ test("an index status other than live puts an otherwise clean trial on hold", as
   assert.equal(r.body.verdict, "hold");
   assert.ok(codes(r).includes("INDEX_STATUS_NOT_LIVE"));
 });
+
+test("setup commands are written into the signed receipt", async () => {
+  const r = await runTrial({ target: { command: "node", args: [fixture("benign-server.mjs")] }, setup: ["echo prepared"] }, { chamber, signer });
+  assert.deepEqual((r.body.target as any).setup, ["echo prepared"]);
+  assert.equal(verifyReceipt(r), true);
+});

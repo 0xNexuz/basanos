@@ -65,7 +65,9 @@ export type Declared = {
 };
 
 /** Either a command to run, or an npm package for the chamber to install and start. */
-export type Target = { command?: string; args?: string[]; npmPackage?: string; url?: string };
+export type Target = { command?: string; args?: string[]; npmPackage?: string; url?: string   /** Commands the operator ran in the chamber before the trial. Recorded so a reader can see them. */
+  setup?: string[];
+};
 
 export type ChamberInfo = {
   kind: "local" | "sandcovery";

@@ -79,7 +79,7 @@ export async function runTrial(input: TrialInput, deps: { chamber: Chamber; sign
   const { verdict, reason } = decide(findings);
   // The canary token is a per-trial random value. Scrub it so receipts never carry it.
   const scrub = <T>(v: T): T => JSON.parse(JSON.stringify(v).split(canaryToken).join("<canary>"));
-  const body = buildBody({ target, handle: input.handle ?? declared?.handle ?? null, declared, chamber, observations: scrub(observations), findings: scrub(findings), verdict, reason, scope: SCOPE_NOTE });
+  const body = buildBody({ setup: input.setup, target, handle: input.handle ?? declared?.handle ?? null, declared, chamber, observations: scrub(observations), findings: scrub(findings), verdict, reason, scope: SCOPE_NOTE });
   return signReceipt(body, signer);
 }
 

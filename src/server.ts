@@ -61,9 +61,10 @@ server.tool(
     command: z.string().optional().describe("Alternative to npm_package: a command that starts the MCP server over stdio"),
     args: z.array(z.string()).optional().describe("Arguments for the command, for example ['-y', 'some-mcp-server']"),
     handle: z.string().optional().describe("Wellknown handle of the server. The tools Wellknown recorded are compared with the tools actually served. With no npm_package or command, the package in the Wellknown record is used."),
-    setup: z.array(z.string()).optional().describe("Shell commands to run in the chamber before the trial, for example an npm install"),
+    // No setup commands here: they run inside the chamber before the trial and could be used
+    // to rig it. Only the operator can pass them, from the command line, and they are recorded.
   },
-  async ({ npm_package, url, command, args, handle, setup }) => {
+  async ({ npm_package, url, command, args, handle }) => {
     let chamber: Chamber;
     try {
       chamber = await chamberFor();
@@ -71,7 +72,7 @@ server.tool(
       if (err instanceof NoChamber) return { isError: true, content: [{ type: "text", text: err.message }] };
       throw err;
     }
-    const receipt = await runTrial({ target: { command, args, npmPackage: npm_package, url }, handle, setup }, { chamber, signer });
+    const receipt = await runTrial({ target: { command, args, npmPackage: npm_package, url }, handle }, { chamber, signer });
     saveReceipt(receipt);
     const { body } = receipt;
     const summary = {

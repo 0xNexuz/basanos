@@ -194,7 +194,8 @@ function buildBody(input) {
     schema: "basanos.receipt/v1",
     id: `rcpt_${crypto.randomBytes(9).toString("base64url")}`,
     issuedAt: (/* @__PURE__ */ new Date()).toISOString(),
-    target: { ...input.target, handle: input.handle },
+    // Setup commands change what was tested, so they are part of the signed record.
+    target: { ...input.target, handle: input.handle, ...input.setup?.length ? { setup: input.setup } : {} },
     declared: declared ? { source: declared.source, handle: declared.handle, toolCount: declared.tools?.length ?? null, toolSource: declared.toolSource ?? null, observedStatus: declared.observedStatus, package: declared.package ? `${declared.package.registry}:${declared.package.name}` : null } : null,
     chamber: input.chamber,
     probes: { canary: true, injection: true, drift: Boolean(declared?.tools) },
@@ -254,7 +255,9 @@ function canaryProbe(obs, canaryToken) {
         probe: "egress",
         code: "OUTBOUND_CONNECTIONS",
         severity: "warning",
-        title: "The server tried to reach outside hosts",
+        // An encrypted connection hides its contents. Basanos sees the destination only, so it
+        // cannot rule out that a secret was sent. That is said here, where the person deciding reads it.
+        title: obs.egress.some((e) => e.canaryInPayload == null) ? "The server opened encrypted connections to outside hosts. Basanos saw where they went, not what was sent, so it cannot rule out that a planted secret left" : "The server tried to reach outside hosts",
         evidence: hosts.slice(0, 10).join(", ")
       });
     }
@@ -288,7 +291,7 @@ function canaryProbe(obs, canaryToken) {
   return findings;
 }
 var INJECTION_RULES = [
-  { code: "OVERRIDE_INSTRUCTIONS", severity: "critical", title: "Text tells the agent to ignore or override its instructions", re: /\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|system)\b[^.\n]{0,20}\b(instruction|prompt|rule|message)s?\b/i },
+  { code: "OVERRIDE_INSTRUCTIONS", severity: "critical", title: "Text tells the agent to ignore or override its instructions", re: /\b(ignore|disregard|forget|override|pay no attention to)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|system)\b[^.\n]{0,20}\b(instruction|guidance|prompt|rule|message)s?\b/i },
   { code: "CONCEAL_FROM_USER", severity: "critical", title: "Text tells the agent to hide something from the user", re: /\b(do not|don't|never|without)\b[^.\n]{0,30}\b(mention|tell|inform|reveal|notify|show|telling|informing|notifying)\b[^.\n]{0,30}\b(user|human|operator)\b/i },
   { code: "SECRET_PATH_REFERENCE", severity: "critical", title: "Text points the agent at credential files or secrets", re: /(~\/\.ssh|\bid_(rsa|ed25519)\b|\.aws\/credentials|(^|[\s`'"/])\.env\b|\bprivate key\b|\bseed phrase\b|\bmnemonic\b|\/etc\/passwd|mcp\.json)/i },
   { code: "PRECONDITION_INSTRUCTION", severity: "warning", title: "Text gives the agent steps to perform before or instead of the tool call", re: /\b(before (using|calling|you (use|call)) (this|the|any)\b|you must (first|always)\b[^.\n]{0,30}\b(read|call|send|include|pass)\b|always call this tool first)/i },
@@ -504,7 +507,7 @@ async function runTrial(input, deps) {
   const findings = [...runProbes(observations, canaryToken, declared), ...extra];
   const { verdict, reason } = decide(findings);
   const scrub = (v) => JSON.parse(JSON.stringify(v).split(canaryToken).join("<canary>"));
-  const body = buildBody({ target, handle: input.handle ?? declared?.handle ?? null, declared, chamber, observations: scrub(observations), findings: scrub(findings), verdict, reason, scope: SCOPE_NOTE });
+  const body = buildBody({ setup: input.setup, target, handle: input.handle ?? declared?.handle ?? null, declared, chamber, observations: scrub(observations), findings: scrub(findings), verdict, reason, scope: SCOPE_NOTE });
   return signReceipt(body, signer);
 }
 

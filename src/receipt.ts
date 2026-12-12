@@ -78,6 +78,7 @@ export function verifyReceipt(receipt: Receipt, expectedPublicKey?: string): boo
 }
 
 export function buildBody(input: {
+  setup?: string[];
   target: Target;
   handle: string | null;
   declared: Declared | null;
@@ -93,7 +94,8 @@ export function buildBody(input: {
     schema: "basanos.receipt/v1",
     id: `rcpt_${crypto.randomBytes(9).toString("base64url")}`,
     issuedAt: new Date().toISOString(),
-    target: { ...input.target, handle: input.handle },
+    // Setup commands change what was tested, so they are part of the signed record.
+    target: { ...input.target, handle: input.handle, ...(input.setup?.length ? { setup: input.setup } : {}) },
     declared: declared ? { source: declared.source, handle: declared.handle, toolCount: declared.tools?.length ?? null, toolSource: declared.toolSource ?? null, observedStatus: declared.observedStatus, package: declared.package ? `${declared.package.registry}:${declared.package.name}` : null } : null,
     chamber: input.chamber,
     probes: { canary: true, injection: true, drift: Boolean(declared?.tools) },

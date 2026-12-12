@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Check a receipt — Basanos</title>
+<meta name="description" content="Check a Basanos receipt or decision against the published key.">
+<meta name="theme-color" content="#5f7fd0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="verify">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="nav" aria-label="Main"><a href="index.html">Home</a><a href="how.html">How it works</a><a href="trials.html">Trials</a><a href="verify.html" aria-current="page">Check a receipt</a><a href="limits.html">Limits</a><a class="gh" href="https://github.com/0xNexuz/basanos">GitHub</a></nav>
+  </div>
+</header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+  <p class="kicker">Check a receipt</p>
+  <h1>One published key. Everything else is rejected.</h1>
+  <p class="lede">Paste a receipt or a decision. It passes only if it was signed by the key below. The check runs in this page and nothing is uploaded.</p>
+</div></section>
+<section class="wrap">
+  <div class="card flat reveal">
+    <h2>Published key</h2>
+    <p><code id="issuer-key">loading…</code></p>
+    <p class="mut">The same key is printed in the repository README, so you can compare the two.</p>
+  </div>
+  <div class="card flat reveal">
+    <label for="paste"><h2>Receipt or decision</h2></label>
+    <textarea id="paste" rows="9" spellcheck="false" placeholder='{"body": { … }, "signature": { … }}'></textarea>
+    <p><button id="check" class="btn" type="button">Check signature</button> <button id="sample" class="btn ghost" type="button">Load a real one</button></p>
+    <p id="check-out" role="status"></p>
+  </div>
+  <div class="cards three">
+    <div class="card reveal"><span class="tag allow">Passes</span><h3>Signed by the published key</h3><p>The receipt is exactly what this installation issued.</p></div>
+    <div class="card reveal"><span class="tag block">Rejected</span><h3>Signed by another key</h3><p>The signature is mathematically valid, but anyone can sign an edited receipt with a key of their own.</p></div>
+    <div class="card reveal"><span class="tag block">Rejected</span><h3>Altered after signing</h3><p>Any change to the verdict, findings or target breaks the signature.</p></div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap footgrid">
+    <div><a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a><p class="mut">βάσανος, the touchstone used to test whether gold was genuine.</p></div>
+    <nav aria-label="Footer"><a href="index.html">Home</a><a href="how.html">How it works</a><a href="trials.html">Trials</a><a href="verify.html" aria-current="page">Check a receipt</a><a href="limits.html">Limits</a></nav>
+    <p class="mut">Built for Agent Stack 48 · Track 02, Tools &amp; Toolkits for AI Agents · MIT licence · <a href="https://github.com/0xNexuz/basanos">Source</a></p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

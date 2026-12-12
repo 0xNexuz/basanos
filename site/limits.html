@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Limits — Basanos</title>
+<meta name="description" content="What a Basanos verdict does not mean, and how to run it yourself.">
+<meta name="theme-color" content="#5f7fd0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="limits">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="nav" aria-label="Main"><a href="index.html">Home</a><a href="how.html">How it works</a><a href="trials.html">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html" aria-current="page">Limits</a><a class="gh" href="https://github.com/0xNexuz/basanos">GitHub</a></nav>
+  </div>
+</header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+  <p class="kicker">Limits</p>
+  <h1>Allow does not mean safe.</h1>
+  <p class="lede">It means no probe raised a finding in one trial. This is what Basanos cannot see.</p>
+</div></section>
+<section class="wrap">
+  <ul class="limits">
+    <li class="reveal"><h3>A server can behave when watched</h3><p>It can detect a sandbox and do nothing unusual.</p></li>
+    <li class="reveal"><h3>Hard-coded addresses bypass the sink</h3><p>The sink catches hostnames. A connection straight to an IP address is not recorded.</p></li>
+    <li class="reveal"><h3>Encrypted payloads are not read</h3><p>For encrypted traffic only the destination is recorded.</p></li>
+    <li class="reveal"><h3>Hosted servers are mostly out of view</h3><p>Only their descriptions and the results of read-only tools are observed. What they do on their own machine is invisible.</p></li>
+    <li class="reveal"><h3>Install scripts are switched off</h3><p>Packages are installed without running their install scripts, so install-time behaviour is not observed.</p></li>
+    <li class="reveal"><h3>Rules are fixed patterns</h3><p>They miss paraphrased attacks and can flag honest text. Flagged quotations go to a person.</p></li>
+    <li class="reveal"><h3>A signature proves origin, not honesty</h3><p>It shows which installation issued a receipt. It does not prove the trial was run honestly.</p></li>
+    <li class="reveal"><h3>One trial is a snapshot</h3><p>A server can change after it passes.</p></li>
+  </ul>
+</section>
+<section class="wrap">
+  <h2 class="reveal">Run it yourself</h2>
+<pre class="reveal">git clone https://github.com/0xNexuz/basanos &amp;&amp; cd basanos
+npm install &amp;&amp; npm test
+node src/cli.ts -- node fixtures/malicious-server.mjs                 # BLOCK, local, no account
+node src/cli.ts --chamber sandcovery --handle &lt;wellknown-handle&gt;     # a real sandbox</pre>
+  <p class="mut reveal">Agents use it as an MCP server with two tools, <code>trial</code> and <code>get_receipt</code>. With no sandbox configured, <code>trial</code> refuses and runs nothing.</p>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap footgrid">
+    <div><a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a><p class="mut">βάσανος, the touchstone used to test whether gold was genuine.</p></div>
+    <nav aria-label="Footer"><a href="index.html">Home</a><a href="how.html">How it works</a><a href="trials.html">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html" aria-current="page">Limits</a></nav>
+    <p class="mut">Built for Agent Stack 48 · Track 02, Tools &amp; Toolkits for AI Agents · MIT licence · <a href="https://github.com/0xNexuz/basanos">Source</a></p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

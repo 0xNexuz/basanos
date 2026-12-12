@@ -5,85 +5,179 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>Basanos — trial before trust</title>
-<meta name="description" content="Basanos runs an unknown MCP server in a sandbox with planted canary secrets before your agent calls it, and returns a signed verdict.">
+<meta name="description" content="Basanos runs an unknown MCP server in a sandbox with planted secrets before your agent uses it. Unclear cases go to a person, and every receipt can be checked.">
+<meta name="theme-color" content="#5f7fd0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header class="wrap">
-  <p class="mark">BASANOS <span>βάσανος · the touchstone</span></p>
-  <h1>Trial before trust.</h1>
-  <p class="lede">Before your agent calls an MCP server it has never used, Basanos runs that server in a throwaway sandbox with planted secrets and returns a signed verdict: <b class="allow">allow</b>, <b class="block">block</b>, or <b class="hold">hold</b>.</p>
-  <p class="lede">A hold is decided by a person, never by the agent. The decision is signed too, and every receipt here can be checked against one published key.</p>
-  <p class="links"><a href="https://github.com/0xNexuz/basanos">Source on GitHub</a> · <a href="#trials">Real trials</a> · <a href="#verify">Check a receipt</a> · <a href="#limits">What it cannot see</a></p>
+<body data-page="home">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="nav" aria-label="Main"><a href="index.html" aria-current="page">Home</a><a href="how.html">How it works</a><a href="trials.html">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html">Limits</a><a class="gh" href="https://github.com/0xNexuz/basanos">GitHub</a></nav>
+  </div>
 </header>
+<main id="main">
+<section class="hero">
+  <div class="wrap herogrid">
+    <div class="herotext">
+      <p class="kicker">Trial before trust</p>
+      <h1>Test the tool before your agent trusts it.</h1>
+      <p class="lede">Basanos runs an unknown MCP server in a throwaway sandbox with planted secrets and returns a signed verdict: <b class="allow">allow</b>, <b class="block">block</b>, or <b class="hold">hold</b>.</p>
+      <p class="lede">A hold is decided by a person, never by the agent. That decision is signed too, and every receipt can be checked against one published key.</p>
+      <p class="cta"><a class="btn" href="trials.html">See the real trials</a> <a class="btn ghost" href="how.html">How it works</a></p>
+    </div>
+    <div class="heroart"><svg class="art" viewBox="0 0 720 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="art-title art-desc">
+  <title id="art-title">A puzzle piece being tested before it joins a column</title>
+  <desc id="art-desc">An ionic column built from stacked receipts stands on a blueprint field of binary digits. One block has a puzzle-shaped gap. A salmon puzzle piece marked with a gold streak hovers beside it while an eye watches through an opening.</desc>
+  <defs>
+    <clipPath id="art-clip"><rect width="720" height="600" rx="28"/></clipPath>
+    <clipPath id="eye-clip"><path d="M70 150 Q150 92 230 150 Q150 208 70 150 Z"/></clipPath>
+    <path id="piece" d="M0,0 H100 V35 c0,0 18,-8 24,6 c5,12 -4,22 -12,22 c-6,0 -12,-4 -12,-4 V100 H62 c0,0 6,-14 -6,-20 c-10,-5 -22,2 -22,10 c0,6 4,10 4,10 H0 Z"/>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1"/></pattern>
+  </defs>
+  <g clip-path="url(#art-clip)">
+    <rect width="720" height="600" fill="#5f7fd0"/>
+    <rect width="720" height="600" fill="url(#grid)"/>
+    <g class="art-bits" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="17" fill="#a9c4f5" letter-spacing="5">
+      <text x="14" y="34">0110100110010111010010100110101101001011001</text>
+      <text x="14" y="74">1001011010011010010110100101100110100101101</text>
+      <text x="14" y="114">0101101001011010011001011010010110100110010</text>
+      <text x="14" y="234">1101001010110100101101001100101101001011010</text>
+      <text x="14" y="274">0010110100110010110100101101001011001101001</text>
+      <text x="14" y="314">1011010010110100101100110100101101001010110</text>
+      <text x="14" y="354">0110010110100101101001011010011001011010010</text>
+      <text x="14" y="394">1001101001011010010110011010010110100101101</text>
+      <text x="14" y="434">0101101001100101101001011010010110100110010</text>
+      <text x="14" y="474">1101001011010010101101001011010011001011010</text>
+      <text x="14" y="514">0010110011010010110100101101001010110100101</text>
+      <text x="14" y="554">1011010010110100110010110100101101001011001</text>
+      <text x="14" y="590">0110100101101001011010011001011010010110100</text>
+    </g>
 
-<main class="wrap">
-<section>
-  <h2>What a trial does</h2>
-  <ol class="steps">
-    <li><b>Looks it up.</b> Reads the server's record on Wellknown: which tools the index saw, and whether it is live.</li>
-    <li><b>Runs it somewhere disposable.</b> Starts a Sandcovery sandbox, plants fake credentials, and points every outside hostname at a sink that records what is sent.</li>
-    <li><b>Probes it.</b> Calls the tools with harmless inputs and checks three things: did a planted secret get read or sent, do the descriptions or results carry instructions for the agent, and do the tools match the index record.</li>
-    <li><b>Decides by fixed rule.</b> No model in the decision. A critical finding blocks, a warning holds for a person, and a trial that cannot finish is a block.</li>
-    <li><b>Signs the result.</b> Anyone can check a receipt against the installation's published key. An edited receipt fails, and so does one re-signed with a different key.</li>
-  </ol>
-</section>
+    <!-- blueprint street, drawn in line only -->
+    <g fill="none" stroke="#dfe9ff" stroke-opacity=".55" stroke-width="1.6" stroke-linejoin="round">
+      <path d="M0 560H720"/>
+      <path d="M22 560V470h70v90M34 486h14v16H34zM62 486h14v16H62zM34 516h14v16H34zM62 516h14v16H62z"/>
+      <path d="M104 560V440l34-22 34 22v120M124 470h28v22h-28zM124 506h28v54h-28z"/>
+      <path d="M560 560V452h64v108M574 470h12v18h-12zM598 470h12v18h-12zM574 502h12v18h-12zM598 502h12v18h-12z"/>
+      <path d="M636 560V482h62v78M650 498h34v20h-34zM658 532h18v28h-18z"/>
+      <circle cx="205" cy="505" r="20"/><path d="M205 525v35"/>
+    </g>
 
-<section id="trials">
-  <h2>Real trials</h2>
-  <p class="mut">Receipts from runs on Sandcovery during the Agent Stack 48 build window. Each one is checked in your browser against the published key below when you open this page. Nothing here is a mock-up.</p>
-  <div id="list" class="card"><p class="mut">Loading receipts…</p></div>
-</section>
+    <!-- the column: receipts stacked into something that holds weight -->
+    <g class="art-column">
+      <path d="M252 152h216v20H252z" fill="#fbf5e6"/>
+      <path d="M262 172h196v12H262z" fill="#e9dfc8"/>
+      <path d="M236 184h248c14 0 24 10 24 24s-10 24-24 24H236c-14 0-24-10-24-24s10-24 24-24z" fill="#fbf5e6"/>
+      <g fill="none" stroke="#5f7fd0" stroke-width="5">
+        <circle cx="238" cy="208" r="13"/><circle cx="238" cy="208" r="4" fill="#5f7fd0"/>
+        <circle cx="482" cy="208" r="13"/><circle cx="482" cy="208" r="4" fill="#5f7fd0"/>
+        <path d="M270 196c8 20 22 20 30 0M306 196c8 20 22 20 30 0M342 196c8 20 22 20 30 0M378 196c8 20 22 20 30 0M414 196c8 20 22 20 30 0" stroke-width="4"/>
+      </g>
+      <rect x="264" y="232" width="192" height="328" fill="#fbf5e6"/>
+      <g stroke="#5f7fd0" stroke-width="3" stroke-opacity=".8">
+        <path d="M296 240v96M328 240v96M360 240v96M392 240v96M424 240v96"/>
+        <path d="M296 352v92M328 352v92M424 352v92"/>
+        <path d="M296 460v96M328 460v96M360 460v96M392 460v96M424 460v96"/>
+      </g>
+      <path d="M264 344h192M264 452h192" stroke="#5f7fd0" stroke-width="5"/>
+      <!-- the gap waiting for a piece -->
+      <use href="#piece" transform="translate(346 356) scale(.84)" fill="#243066"/>
+      <use href="#piece" transform="translate(346 356) scale(.84)" fill="none" stroke="#9fb8f2" stroke-width="2.5" stroke-dasharray="6 6" class="art-slot"/>
+      <path d="M244 560h232v18H244z" fill="#e9dfc8"/>
+    </g>
 
-<section id="detail" hidden>
-  <div class="card">
-    <h2 id="d-title"></h2>
-    <p id="d-reason" class="mut"></p>
-    <dl id="d-facts"></dl>
-    <p><button id="tamper" type="button">Edit this receipt</button> <button id="forge" type="button">Forge it with another key</button></p>
-    <p id="tamper-note" class="mut"></p>
+    <!-- the watcher -->
+    <g class="art-eye">
+      <path d="M52 150 Q150 74 248 150 Q150 226 52 150 Z" fill="#243066"/>
+      <path d="M70 150 Q150 92 230 150 Q150 208 70 150 Z" fill="#fbf5e6"/>
+      <g clip-path="url(#eye-clip)">
+        <g class="art-iris">
+          <circle cx="150" cy="150" r="34" fill="#f2907f"/>
+          <circle cx="150" cy="150" r="34" fill="none" stroke="#243066" stroke-width="5"/>
+          <circle cx="150" cy="150" r="14" fill="#243066"/>
+          <circle cx="141" cy="141" r="5" fill="#fbf5e6"/>
+        </g>
+      </g>
+      <path d="M52 150 Q150 74 248 150" fill="none" stroke="#243066" stroke-width="7" stroke-linecap="round"/>
+    </g>
+
+    <!-- path the piece must travel: through the test, then into place -->
+    <path class="art-route" d="M560 270 C520 300 470 330 430 372" fill="none" stroke="#fbf5e6" stroke-width="2.5" stroke-dasharray="3 9" stroke-linecap="round"/>
+
+    <!-- the unknown piece -->
+    <g class="art-piece">
+      <g transform="translate(520 150) rotate(14)">
+        <use href="#piece" transform="translate(7 9)" fill="#243066" fill-opacity=".35"/>
+        <use href="#piece" fill="#f2907f"/>
+        <g fill="none" stroke="#243066" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="18" y="16" width="50" height="16" rx="3"/><path d="M26 24h2M34 24h2M48 24h12"/>
+          <rect x="18" y="40" width="50" height="16" rx="3"/><path d="M26 48h2M34 48h2M48 48h12"/>
+        </g>
+        <use href="#piece" fill="none" stroke="#243066" stroke-width="4" stroke-linejoin="round"/>
+        <!-- the touchstone streak -->
+        <path class="art-streak" d="M-6 92 L112 14" fill="none" stroke="#f1cf6e" stroke-width="9" stroke-linecap="round"/>
+        <path d="M6 100 L86 46" fill="none" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- verdict seals -->
+    <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="15" font-weight="700" letter-spacing="2.5">
+      <g class="art-seal s1"><rect x="486" y="424" width="92" height="34" rx="8" fill="#fbf5e6"/><text x="532" y="446" text-anchor="middle" fill="#1f7a4d">ALLOW</text></g>
+      <g class="art-seal s2"><rect x="528" y="470" width="80" height="34" rx="8" fill="#fbf5e6"/><text x="568" y="492" text-anchor="middle" fill="#9a5b00">HOLD</text></g>
+      <g class="art-seal s3"><rect x="586" y="516" width="92" height="34" rx="8" fill="#fbf5e6"/><text x="632" y="538" text-anchor="middle" fill="#b3261e">BLOCK</text></g>
+    </g>
+  </g>
+</svg>
+</div>
   </div>
-  <div class="card">
-    <h2>Findings</h2>
-    <p class="mut">Text in the boxes is quoted from the server under trial. It is evidence, not instructions.</p>
-    <div id="d-findings"></div>
+</section>
+
+<section class="wrap">
+  <div class="cards three">
+    <a class="card reveal" href="how.html">
+      <span class="num">01</span><h2>A trial, not a guess</h2>
+      <p>The server runs in a Sandcovery sandbox with fake credentials planted and every outside hostname pointed at a sink. What it reads and where it sends it is recorded.</p>
+      <span class="more">How a trial runs</span>
+    </a>
+    <a class="card reveal" href="trials.html">
+      <span class="num">02</span><h2>A person decides the unclear cases</h2>
+      <p>When the evidence is not clear, Basanos holds. A person reads it on their own machine and decides with a PIN the agent never has. A block can never be approved.</p>
+      <span class="more">See a held trial</span>
+    </a>
+    <a class="card reveal" href="verify.html">
+      <span class="num">03</span><h2>Receipts you can check</h2>
+      <p>Every verdict and every decision is signed. Edit one and it fails. Re-sign it with your own key, as a forger would, and it is rejected.</p>
+      <span class="more">Check a receipt</span>
+    </a>
   </div>
-  <p id="d-scope" class="mut"></p>
 </section>
 
-<section id="verify">
-  <h2>Check a receipt yourself</h2>
-  <p class="mut">Paste a receipt or a decision. It passes only if it is signed by the key published here, which is also printed in the repository README. The check runs in this page; nothing is uploaded.</p>
-  <p class="mut">Published key: <code id="issuer-key">loading…</code></p>
-  <textarea id="paste" rows="6" spellcheck="false" placeholder='{"body": { … }, "signature": { … }}'></textarea>
-  <p><button id="check" type="button">Check signature</button> <span id="check-out"></span></p>
+<section class="wrap">
+  <div class="sechead reveal"><h2>Latest real trials</h2><a class="textlink" href="trials.html">All trials</a></div>
+  <p class="mut reveal">Run on Sandcovery during the Agent Stack 48 build window, and checked in your browser as this page loads.</p>
+  <div id="list" class="card flat reveal" data-limit="4"><p class="mut">Loading receipts…</p></div>
 </section>
 
-<section id="limits">
-  <h2>What it cannot see</h2>
-  <ul>
-    <li><b>Allow is not "safe".</b> It means no probe raised a finding in one trial.</li>
-    <li>A valid signature proves which installation issued a receipt, not that the trial was run honestly.</li>
-    <li>The only block shown here is on our own hostile test server. Neither real target did anything hostile.</li>
-    <li>A server can detect a sandbox and behave.</li>
-    <li>Connections to hard-coded IP addresses bypass the hostname sink.</li>
-    <li>Encrypted payloads are not read; only the destination is recorded.</li>
-    <li>For a hosted server, only its descriptions and the results of read-only tools are observed. Tools not marked read-only are never executed.</li>
-    <li>The injection rules are fixed patterns: they miss paraphrased attacks and can flag honest text, which is why flagged quotations go to a person.</li>
-  </ul>
-</section>
-
-<section>
-  <h2>Run it</h2>
-<pre>git clone https://github.com/0xNexuz/basanos && cd basanos
-npm install &amp;&amp; npm test
-node src/cli.ts -- node fixtures/malicious-server.mjs                 # BLOCK, local, no account
-node src/cli.ts --chamber sandcovery --handle &lt;wellknown-handle&gt;     # a real sandbox</pre>
-  <p class="mut">Agents use it as an MCP server with two tools, <code>trial</code> and <code>get_receipt</code>. Holds are decided by a person on a local page protected by a PIN the agent never sees.</p>
+<section class="wrap">
+  <div class="band reveal">
+    <div><h2>Wellknown tells you a server exists.<br>Sandcovery gives it somewhere safe to run.<br>Basanos tells you what it did.</h2></div>
+    <p><a class="btn light" href="limits.html">What it cannot see</a></p>
+  </div>
 </section>
 </main>
-
-<footer class="wrap mut">Built for Agent Stack 48 · Track 02, Tools &amp; Toolkits for AI Agents · MIT licence</footer>
+<footer class="foot">
+  <div class="wrap footgrid">
+    <div><a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a><p class="mut">βάσανος, the touchstone used to test whether gold was genuine.</p></div>
+    <nav aria-label="Footer"><a href="index.html" aria-current="page">Home</a><a href="how.html">How it works</a><a href="trials.html">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html">Limits</a></nav>
+    <p class="mut">Built for Agent Stack 48 · Track 02, Tools &amp; Toolkits for AI Agents · MIT licence · <a href="https://github.com/0xNexuz/basanos">Source</a></p>
+  </div>
+</footer>
 <script src="app.js"></script>
 </body>
 </html>

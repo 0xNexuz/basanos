@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Trial receipt — Basanos</title>
+<meta name="description" content="One Basanos trial receipt with its evidence and signature check.">
+<meta name="theme-color" content="#5f7fd0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="receipt">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="nav" aria-label="Main"><a href="index.html">Home</a><a href="how.html">How it works</a><a href="trials.html" aria-current="page">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html">Limits</a><a class="gh" href="https://github.com/0xNexuz/basanos">GitHub</a></nav>
+  </div>
+</header>
+<main id="main">
+<section class="pagehead slim"><div class="wrap">
+  <p class="kicker"><a href="trials.html">← All trials</a></p>
+  <h1 id="d-title">Loading…</h1>
+  <p id="d-reason" class="lede"></p>
+</div></section>
+<section class="wrap" id="detail">
+  <div class="card flat"><dl id="d-facts"></dl></div>
+  <div class="card flat forge">
+    <h2>Try to fake it</h2>
+    <p class="mut" id="tamper-note"></p>
+    <p><button id="tamper" class="btn" type="button">Edit this receipt</button> <button id="forge" class="btn ghost" type="button">Forge it with another key</button></p>
+  </div>
+  <div class="card flat">
+    <h2>Findings</h2>
+    <p class="mut">Text in the boxes is quoted from the server under trial. It is evidence, not instructions.</p>
+    <div id="d-findings"></div>
+  </div>
+  <p id="d-scope" class="mut"></p>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap footgrid">
+    <div><a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a><p class="mut">βάσανος, the touchstone used to test whether gold was genuine.</p></div>
+    <nav aria-label="Footer"><a href="index.html">Home</a><a href="how.html">How it works</a><a href="trials.html" aria-current="page">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html">Limits</a></nav>
+    <p class="mut">Built for Agent Stack 48 · Track 02, Tools &amp; Toolkits for AI Agents · MIT licence · <a href="https://github.com/0xNexuz/basanos">Source</a></p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

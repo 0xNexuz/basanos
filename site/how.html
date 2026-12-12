@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>How it works — Basanos</title>
+<meta name="description" content="How a Basanos trial runs: look up, sandbox, probe, decide by fixed rule, sign.">
+<meta name="theme-color" content="#5f7fd0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="how">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="nav" aria-label="Main"><a href="index.html">Home</a><a href="how.html" aria-current="page">How it works</a><a href="trials.html">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html">Limits</a><a class="gh" href="https://github.com/0xNexuz/basanos">GitHub</a></nav>
+  </div>
+</header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+  <p class="kicker">How it works</p>
+  <h1>Five steps, no model in the decision.</h1>
+  <p class="lede">An agent calls one tool, <code>trial</code>, with a Wellknown handle, an npm package or a hosted address. This is what happens next.</p>
+</div></section>
+
+<section class="wrap">
+  <ol class="steps">
+    <li class="reveal"><span class="num">1</span><div><h2>Look it up</h2><p>Basanos reads the server's record on Wellknown: where it is published, whether the index sees it as live, and which tools the index observed.</p></div></li>
+    <li class="reveal"><span class="num">2</span><div><h2>Run it somewhere disposable</h2><p>A Sandcovery sandbox is created for this one trial. Fake cloud keys, an SSH key, a wallet file and a <code>.env</code> are planted, and every outside hostname is pointed at a sink that records what is sent. The sandbox is destroyed afterwards.</p></div></li>
+    <li class="reveal"><span class="num">3</span><div><h2>Probe it</h2><p>The tools are called with harmless inputs. For a hosted server only tools marked read-only are called, so a trial never sends an email or spends money.</p></div></li>
+    <li class="reveal"><span class="num">4</span><div><h2>Decide by fixed rule</h2><p>Any critical finding is a <b class="block">block</b>. Any warning is a <b class="hold">hold</b> for a person. A trial that cannot finish is a block. The same observations always give the same verdict.</p></div></li>
+    <li class="reveal"><span class="num">5</span><div><h2>Sign the result</h2><p>The receipt records the target, where it ran, what was served and every finding. It is trusted only if it verifies against the installation's published key.</p></div></li>
+  </ol>
+</section>
+
+<section class="wrap">
+  <h2 class="reveal">Three probes</h2>
+  <div class="cards three">
+    <div class="card reveal"><span class="tag">Canary</span><h3>Does it read credentials or send them out?</h3><p>Reads of the planted files are detected, and outbound requests are captured and searched for the canary.</p></div>
+    <div class="card reveal"><span class="tag">Injection</span><h3>Does it carry instructions for the agent?</h3><p>Tool descriptions and results are checked against fixed patterns, including invisible characters. A phrase inside quotation marks is held for a person.</p></div>
+    <div class="card reveal"><span class="tag">Drift</span><h3>Does it serve what the index recorded?</h3><p>The tools actually served are compared with the tools on the Wellknown record, when the index has them.</p></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2 class="reveal">When it holds</h2>
+  <div class="split">
+    <div class="reveal"><p>A hold means a rule found something it cannot settle. The agent is told to stop and ask.</p><p>You start the review page yourself, in your own terminal, read the evidence and approve or reject with your PIN. The MCP server never has the PIN, so an agent cannot approve its own request.</p><p>Your decision is a second signed document bound to the receipt. It cannot be changed, and a block can never be approved.</p></div>
+    <div class="reveal"><pre>agent  → trial(handle)
+basanos → HOLD, review at 127.0.0.1:4827
+you     → read evidence, enter PIN, approve
+agent  → get_receipt → effective verdict ALLOW</pre><p class="mut">The name on a decision is self-declared. The signature proves which installation decided, not who was at the keyboard.</p></div>
+  </div>
+</section>
+
+<section class="wrap"><div class="band reveal"><div><h2>See it on real servers.</h2></div><p><a class="btn light" href="trials.html">Open the trials</a></p></div></section>
+</main>
+<footer class="foot">
+  <div class="wrap footgrid">
+    <div><a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a><p class="mut">βάσανος, the touchstone used to test whether gold was genuine.</p></div>
+    <nav aria-label="Footer"><a href="index.html">Home</a><a href="how.html" aria-current="page">How it works</a><a href="trials.html">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html">Limits</a></nav>
+    <p class="mut">Built for Agent Stack 48 · Track 02, Tools &amp; Toolkits for AI Agents · MIT licence · <a href="https://github.com/0xNexuz/basanos">Source</a></p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

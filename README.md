@@ -1,3 +1,5 @@
+<img src="site/logo.svg" alt="Basanos" width="230">
+
 # Basanos
 
 **Trial before trust.** Before your agent calls an MCP server it has never used, Basanos runs that server in a throwaway sandbox with planted canary secrets and returns a signed verdict: `allow`, `block`, or `hold`.

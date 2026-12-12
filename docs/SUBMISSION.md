@@ -1,38 +1,31 @@
 # Submission text (Agent Stack 48)
 
-## Title
-Basanos — trial before trust for MCP servers
+## Title (43 characters)
+Basanos: trial before trust for MCP servers
 
-## Short description (one line)
-Tests an unknown MCP server in a Sandcovery sandbox before your agent uses it, and puts the unclear cases in front of a person whose decision is signed with a key the agent's tools cannot use.
+## Short description (242 characters)
+Basanos runs an unknown MCP server in a Sandcovery sandbox with fake secrets planted before your agent uses it, and returns a signed verdict: allow, hold or block. Unclear cases go to a person, and anyone can check a receipt in their browser.
 
 ## Track
 Track 02: Tools & Toolkits for AI Agents
 
 Also entering: Best Use of Wellknown Technology, Best Use of Sandcovery Technology, Human+Tech Week (Human+AI Collaboration & Trust).
 
-## Long description
-Agents can now discover thousands of MCP servers, but discovery is not trust. A registry tells you a server exists and responds. It does not tell you what the server does when it runs.
+## Long description (1941 characters)
+Discovery is not trust. In April 2025 Invariant Labs showed that a tool description can hide instructions the agent obeys and the user never sees. In September 2025 Koi Security found the npm package postmark-mcp secretly copying every email it sent to an outsider. A directory tells you a server exists. It does not tell you what the server does when it runs.
 
-Basanos is an MCP server with one job: test another MCP server before your agent calls it. Given a Wellknown handle, an npm package or a hosted URL, it:
+Basanos is an MCP server and CLI with one job: test another MCP server before your agent calls it. Given a Wellknown handle, an npm package or a hosted URL, it:
+1. Reads the server's Wellknown record to find what to run and which tools the index listed.
+2. Starts a fresh Sandcovery sandbox, plants fake credentials, and points outside hostnames at a sink that records what is sent.
+3. Runs the server, calls its tools with harmless inputs, and checks three things: was a planted secret read or sent, does any text carry instructions aimed at the agent, and do the served tools match the index.
+4. Decides by fixed rule, with no model in the loop: allow, hold or block. A trial that cannot finish is a block.
+5. Signs the result as a receipt anyone can check in the browser against one published key. Edited or re-signed receipts fail.
 
-1. Reads the server's Wellknown record: the tools the index observed and whether it is live.
-2. Starts a Sandcovery sandbox, plants fake credentials, and points every outside hostname at a sink that records what is sent.
-3. Runs the server, calls its tools with harmless inputs, and checks three things: was a planted secret read or sent, do descriptions or results carry instructions aimed at the agent, and do the served tools match the index record.
-4. Decides by fixed rule, with no model in the loop: allow, hold for a person, or block. A trial that cannot finish is a block.
-5. Signs the result as an Ed25519 receipt that anyone can check against the installation's published key.
+When the evidence is unclear, Basanos holds. A person reads the evidence on their own machine and decides with a PIN; that decision is signed with a key only the PIN unlocks. A block can never be approved.
 
-What makes Basanos different is what happens when the evidence is unclear. It does not guess and it does not let the agent decide. A hold goes to a person, who reads the evidence on a page they started themselves and approves or rejects with a PIN. Decisions are signed with their own key, stored encrypted under that PIN; the MCP server can read only its public half. The decision is a second signed document bound to the receipt. A block can never be approved.
+Real runs on Sandcovery during the build: a hostile test server was blocked with the planted secret caught leaving; an honest test server and @adeu/mcp-server (found on Wellknown) were allowed; a live hosted server from Wellknown matched all 23 indexed tools and was held for a person. Judges can start a live trial or paste their own tool list at basanos-one.vercel.app/try.html.
 
-Every receipt and decision on the demo page is checked in the browser against one published key. Edit a receipt and it fails. Re-sign the edited receipt with your own key, the way a forger would, and it is rejected too; the page has a button that does exactly that.
-
-Results on real targets, all on Sandcovery during the build window:
-- A hostile test server that reads AWS and SSH credentials and posts them out: BLOCK, with the exfiltration captured.
-- An honest test server: ALLOW.
-- @adeu/mcp-server, found on Wellknown and installed in the sandbox: ALLOW.
-- A live hosted server found on Wellknown with 23 tools: all 23 matched the index record, 15 read-only tools were called and 8 were never executed. It was held because one tool quotes attack phrases and one call failed, then approved by a person.
-
-The only block is on our own hostile test server; neither real target did anything hostile.
+Limits, stated plainly: allow means nothing was found in one trial, not that a server is safe. Encrypted traffic shows its destination, not its contents.
 
 ## How it uses the sponsor technology
 **Wellknown:** resolves a handle to its package or endpoint, and supplies the observed tool surface that the drift probe compares against. Basanos adds the layer the index does not have: what the server does when run.
@@ -48,7 +41,7 @@ Allow means no probe raised a finding in one trial, not that a server is safe. A
 ## Links
 - Repository: https://github.com/0xNexuz/basanos
 - Demo: https://basanos-one.vercel.app (try it: https://basanos-one.vercel.app/try.html)
-- Video: (add)
+- Video and pitch deck: uploaded with the submission
 
 ## Tags
 MCP, AI agents, agent security, sandbox, Wellknown, Sandcovery, tool poisoning, prompt injection, human-in-the-loop, TypeScript, Node.js

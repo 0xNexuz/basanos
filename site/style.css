@@ -36,6 +36,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1p
 textarea{width:100%;background:var(--card);color:inherit;border:1px solid var(--line);border-radius:8px;padding:12px 14px}
 button{font:600 14px/1 inherit;color:var(--bg);background:var(--accent);border:0;border-radius:8px;padding:11px 16px;cursor:pointer}
 button.row{color:inherit;background:none;border-radius:0;font-weight:400}
+#issuer-key{overflow-wrap:anywhere}
 code{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 footer{padding-top:24px;padding-bottom:56px;font-size:14px;border-top:1px solid var(--line);margin-top:64px}
 @media(max-width:560px){.row{grid-template-columns:76px 1fr}.sig{grid-column:2}dl{grid-template-columns:1fr}dt{margin-top:8px}}

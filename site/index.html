@@ -24,13 +24,13 @@
     <li><b>Runs it somewhere disposable.</b> Starts a Sandcovery sandbox, plants fake credentials, and points every outside hostname at a sink that records what is sent.</li>
     <li><b>Probes it.</b> Calls the tools with harmless inputs and checks three things: did a planted secret get read or sent, do the descriptions or results carry instructions for the agent, and do the tools match the index record.</li>
     <li><b>Decides by fixed rule.</b> No model in the decision. A critical finding blocks, a warning holds for a person, and a trial that cannot finish is a block.</li>
-    <li><b>Signs the result.</b> The receipt can be checked by anyone, and any edit breaks it.</li>
+    <li><b>Signs the result.</b> Anyone can check a receipt against the installation's published key. An edited receipt fails, and so does one re-signed with a different key.</li>
   </ol>
 </section>
 
 <section id="trials">
   <h2>Real trials</h2>
-  <p class="mut">Receipts from runs on Sandcovery during the Agent Stack 48 build window. Each one is verified in your browser when you open this page. Nothing here is a mock-up.</p>
+  <p class="mut">Receipts from runs on Sandcovery during the Agent Stack 48 build window. Each one is checked in your browser against the published key below when you open this page. Nothing here is a mock-up.</p>
   <div id="list" class="card"><p class="mut">Loading receipts…</p></div>
 </section>
 
@@ -39,7 +39,8 @@
     <h2 id="d-title"></h2>
     <p id="d-reason" class="mut"></p>
     <dl id="d-facts"></dl>
-    <p><button id="tamper" type="button">Tamper with this receipt</button> <span id="tamper-note" class="mut"></span></p>
+    <p><button id="tamper" type="button">Edit this receipt</button> <button id="forge" type="button">Forge it with another key</button></p>
+    <p id="tamper-note" class="mut"></p>
   </div>
   <div class="card">
     <h2>Findings</h2>
@@ -51,7 +52,8 @@
 
 <section id="verify">
   <h2>Check a receipt yourself</h2>
-  <p class="mut">Paste any Basanos receipt. The check runs in this page; nothing is uploaded.</p>
+  <p class="mut">Paste a receipt or a decision. It passes only if it is signed by the key published here, which is also printed in the repository README. The check runs in this page; nothing is uploaded.</p>
+  <p class="mut">Published key: <code id="issuer-key">loading…</code></p>
   <textarea id="paste" rows="6" spellcheck="false" placeholder='{"body": { … }, "signature": { … }}'></textarea>
   <p><button id="check" type="button">Check signature</button> <span id="check-out"></span></p>
 </section>

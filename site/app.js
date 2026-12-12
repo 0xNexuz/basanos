@@ -67,6 +67,9 @@ async function check(doc) {
 // published decision key. Decisions have their own key, separate from the receipt key.
 // (Older installations signed both with one key; that is accepted only when the issuer
 // has not published a separate decision key.)
+// True for an approval signed with the receipt key (how the first version worked).
+const legacyDecision = (decision) => Boolean(decision && ISSUER && decision.signature.publicKey === ISSUER.publicKey && decision.signature.publicKey !== ISSUER.decisionPublicKey);
+
 async function decisionFor(receipt, decision) {
   if (!decision || decision.body?.receiptId !== receipt.body.id) return null;
   if (decision.body.receiptBodySha256 !== (await sha256(canonical(receipt.body)))) return null;
@@ -117,7 +120,7 @@ async function initList() {
       const row = el("a", "row");
       row.href = "receipt.html?id=" + encodeURIComponent(entry.receipt.body.id);
       const mid = el("span", "t", targetLabel(entry.receipt.body.target));
-      mid.append(el("span", "s", [entry.caption, entry.receipt.body.chamber.environment, decision ? decision.body.decision + " by a person" : ""].filter(Boolean).join(" · ")));
+      mid.append(el("span", "s", [entry.caption, entry.receipt.body.chamber.environment, decision ? decision.body.decision + " by a person" + (legacyDecision(decision) ? " (older signing, see receipt)" : "") : ""].filter(Boolean).join(" · ")));
       row.append(badge(effective(entry.receipt, decision)), mid, el("span", "sig " + SIG[status][1], SIG[status][0]), el("span", "go", "→"));
       rows.push(row);
     }
@@ -153,7 +156,7 @@ async function render(entry, tampered) {
   const title = $("d-title");
   title.replaceChildren(el("span", "", targetLabel(b.target)), badge(b.verdict));
   if (eff !== b.verdict) title.append(el("span", "", "→"), badge(eff));
-  $("d-reason").textContent = b.reason + (decision ? ` · ${decision.body.decision} by ${decision.body.approver ? decision.body.approver + " (self-declared)" : "a person"} at ${decision.body.decidedAt}` + (decision.body.note ? ` (“${decision.body.note}”)` : "") : "");
+  $("d-reason").textContent = b.reason + (decision ? ` · ${decision.body.decision} by ${decision.body.approver ? decision.body.approver + " (self-declared)" : "a person"} at ${decision.body.decidedAt}` + (decision.body.note ? ` (“${decision.body.note}”)` : "") + (legacyDecision(decision) ? ". This approval was made before decisions had their own PIN-locked key, so it is signed with the receipt key. A current Basanos install would not count it" : "") : "");
   document.title = `${b.verdict.toUpperCase()} · ${targetLabel(b.target)} — Basanos`;
 
   const facts = [
@@ -347,16 +350,21 @@ async function initTry() {
         chosen = id;
         for (const other of box.children) other.setAttribute("aria-pressed", String(other === b));
         $("run").disabled = !enabled;
+        if (enabled) $("run-status").textContent = "Ready: " + t.label + ".";
       });
       box.append(b);
     }
+    if (enabled) $("run-status").textContent = "Pick a target above first.";
   } catch {
-    enabled = false;
+    // The service did not answer. That is an outage, not "switched off": say so.
+    $("live-off").replaceChildren(el("p", "", "The trial service did not answer just now. Reload the page to try again. The receipts on the Trials page and the box below still work."));
+    $("live-off").hidden = false; $("run").hidden = true;
+    enabled = null;
   }
   // The notice exists only for a deployment without keys. When trials are on it is removed
   // from the page outright, so no stale stylesheet can leave it showing.
   if (enabled) $("live-off").remove();
-  else { $("live-off").hidden = false; $("run").hidden = true; }
+  else if (enabled === false) { $("live-off").hidden = false; $("run").hidden = true; }
 
   $("run").addEventListener("click", async () => {
     if (!chosen) return;

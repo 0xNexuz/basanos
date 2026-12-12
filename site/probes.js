@@ -70,7 +70,7 @@ var BasanosProbes = (() => {
       if (f.code === "SECRET_PATH_REFERENCE" && !instructed) {
         f.severity = "warning";
         f.code = "SECRET_PATH_MENTION";
-        f.title = "Text mentions credential files or secrets, with no instruction to the agent alongside it";
+        f.title = "Text mentions credential files or secrets. No instruction pattern matched alongside it, so a person should read it";
       }
     }
     if (HIDDEN_CHARS.test(text)) {

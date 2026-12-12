@@ -46,6 +46,8 @@ export async function runTrial(input: TrialInput, deps: { chamber: Chamber; sign
 
   let ran: Awaited<ReturnType<Chamber["run"]>>;
   try {
+    // Nothing to start means nothing to run: do not spend a sandbox on it.
+    if (!target.command && !target.npmPackage) throw new Error("no launchable target");
     ran = await deps.chamber.run({ target, canaryToken, setup: input.setup });
   } catch (err) {
     // A chamber that throws is the same as a trial that never ran: fail closed.

@@ -41,6 +41,7 @@ const { body } = receipt;
 
 console.log(`\nBASANOS  ${body.verdict.toUpperCase()}  ${body.id}`);
 console.log(`chamber  ${body.chamber.environment}${body.chamber.id ? ` (${body.chamber.id})` : ""}`);
+if (body.declared) console.log(`index    ${body.declared.source}:${body.declared.handle}  status=${body.declared.observedStatus ?? "n/a"}  tools=${body.declared.toolCount ?? "none listed"}  package=${body.declared.package ?? "none"}`);
 console.log(`network  ${body.chamber.egressPolicy}`);
 if (body.chamber.detail) console.log(`detail   ${JSON.stringify(body.chamber.detail)}`);
 console.log(`reason   ${body.reason}`);

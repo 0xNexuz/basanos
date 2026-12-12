@@ -53,6 +53,8 @@ export type Declared = {
   toolSource?: "declared" | "observed" | null;
   observedStatus: string | null;
   package?: { name: string; registry: string } | null;
+  /** Hosted MCP endpoint from the record, if any. */
+  remoteUrl?: string | null;
   kind?: string | null;
   claimed?: boolean | null;
 };

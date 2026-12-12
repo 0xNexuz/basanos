@@ -37,7 +37,17 @@ export function toDeclared(handle: string, record: unknown): Declared {
     const found = toolList(value);
     if (found) { tools = found; toolSource = source; break; }
   }
-  const pkg = r.package && typeof r.package.name === "string" ? { name: r.package.name as string, registry: String(r.package.registry ?? "") } : null;
+  let pkg = r.package && typeof r.package.name === "string" ? { name: r.package.name as string, registry: String(r.package.registry ?? "") } : null;
+  const endpoints: any[] = Array.isArray(r.declared?.endpoints) ? r.declared.endpoints : [];
+  if (!pkg) {
+    // Packages also appear as endpoints, for example { type: "package_npm", url: "npm:@scope/name" }.
+    for (const e of endpoints) {
+      const m = /^package_([a-z0-9]+)$/.exec(String(e?.type ?? ""));
+      const url = String(e?.url ?? "");
+      if (m && url) { pkg = { registry: m[1], name: url.replace(new RegExp(`^${m[1]}:`), "") }; if (m[1] === "npm") break; }
+    }
+  }
+  const remote = endpoints.find((e) => /^mcp_(streamable_http|sse|http)$/.test(String(e?.type ?? "")) && /^https:\/\//.test(String(e?.url ?? "")));
   return {
     source: "wellknown",
     handle: typeof r.handle === "string" ? r.handle : handle,
@@ -45,6 +55,7 @@ export function toDeclared(handle: string, record: unknown): Declared {
     toolSource,
     observedStatus: typeof r.observed?.status === "string" ? r.observed.status : null,
     package: pkg,
+    remoteUrl: remote ? String(remote.url) : null,
     kind: typeof r.kind === "string" ? r.kind : null,
     claimed: typeof r.verification?.claimed === "boolean" ? r.verification.claimed : null,
   };

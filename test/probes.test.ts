@@ -89,4 +89,7 @@ test("Wellknown agent-record-v1 is read: observed tools, status and package", ()
   assert.deepEqual(d.package, { name: "@acme/notes-mcp", registry: "npm" });
   assert.equal(toDeclared("x", { toolSurface: { toolNames: ["a"] } }).tools?.[0].name, "a");
   assert.equal(toDeclared("x", { name: "no tools here" }).tools, null);
+  const viaEndpoint = toDeclared("adeu", { declared: { endpoints: [{ type: "package_pypi", url: "pypi:adeu" }, { type: "package_npm", url: "npm:@adeu/mcp-server" }, { type: "mcp_streamable_http", url: "https://adeu.example/mcp" }] } });
+  assert.deepEqual(viaEndpoint.package, { registry: "npm", name: "@adeu/mcp-server" });
+  assert.equal(viaEndpoint.remoteUrl, "https://adeu.example/mcp");
 });

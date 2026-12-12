@@ -1,0 +1,15 @@
+{
+  "body": {
+    "schema": "basanos.decision/v1",
+    "receiptId": "rcpt_Xssh26Ho2D-_",
+    "receiptBodySha256": "0cd31fb5a0f21162d94faf353d4ae4982e2b85c7b9da1084f1359a03f3625874",
+    "decision": "approved",
+    "note": "",
+    "decidedAt": "2026-12-12T10:48:10.564Z"
+  },
+  "signature": {
+    "alg": "ed25519",
+    "publicKey": "MCowBQYDK2VwAyEAMmMxnT0WWIWBeAn9pFHnPZLD3AC5eaWKf8xhEgiZBxQ=",
+    "value": "4tuIA3eqYdsAqO4RZa+xMyD1D9AD7A8/E8Cls4yUv8KgDYo+PA37BP7xiB03Zhk1uuVUVrW5+Bxn2a0UMLJwAA=="
+  }
+}

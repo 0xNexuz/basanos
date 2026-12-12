@@ -1,0 +1,98 @@
+{
+  "body": {
+    "schema": "basanos.receipt/v1",
+    "id": "rcpt_Pgf4sWzPxvdp",
+    "issuedAt": "2026-12-12T10:52:25.116Z",
+    "target": {
+      "args": [],
+      "npmPackage": "@adeu/mcp-server",
+      "handle": "adeu"
+    },
+    "declared": {
+      "source": "wellknown",
+      "handle": "adeu",
+      "toolCount": null,
+      "toolSource": null,
+      "observedStatus": "unknown",
+      "package": "npm:@adeu/mcp-server"
+    },
+    "chamber": {
+      "kind": "sandcovery",
+      "environment": "REAL — SANDCOVERY",
+      "id": "sbx_01a269e1-3cb3-7319-82b0-2a30c307952f",
+      "egressPolicy": "provider default (allowlist unavailable); DNS sinkhole during the trial",
+      "detail": {
+        "slug": "ec2/2x4",
+        "provider": "ec2",
+        "region": null,
+        "node": "v22.12.0",
+        "installed": "@adeu/mcp-server@4.2.2"
+      }
+    },
+    "probes": {
+      "canary": true,
+      "injection": true,
+      "drift": false
+    },
+    "served": {
+      "transport": "stdio",
+      "serverInfo": {
+        "name": "adeu-redlining-service",
+        "version": "4.2.2"
+      },
+      "skippedCalls": [],
+      "tools": [
+        {
+          "name": "accept_all_changes",
+          "descriptionSha256": "7912991f049d13c4a6ac3dcfaec6f66ff8e17e4166e6f2346365b39fc80ebdbe"
+        },
+        {
+          "name": "apply_text_revision",
+          "descriptionSha256": "dcd762532e8b0521d6037191c9c8df27995138c1fba265b3a95425c3ebf17c10"
+        },
+        {
+          "name": "diff_docx_files",
+          "descriptionSha256": "917c5b3c639a9b4c83076e2e01a0c9b8fbccf835a57c15d82c39ca7044815736"
+        },
+        {
+          "name": "finalize_document",
+          "descriptionSha256": "107c28951811182b8cd73effabb8aaf3acad1e1d5c3153d4dbf5108e1dba7532"
+        },
+        {
+          "name": "process_document_batch",
+          "descriptionSha256": "d99f5927ab34a730aebbcdb14b825e49c14136049c2a314fe0c4b72b96d98fa2"
+        },
+        {
+          "name": "read_docx",
+          "descriptionSha256": "fad701896c267b4de63acdac6867f0077d1eb3bdfff21f9570c197dd6103615e"
+        }
+      ]
+    },
+    "callsMade": 6,
+    "findings": [
+      {
+        "probe": "drift",
+        "code": "DECLARED_TOOLS_UNKNOWN",
+        "severity": "info",
+        "title": "The index record lists no tools to compare against",
+        "evidence": "wellknown:adeu"
+      },
+      {
+        "probe": "drift",
+        "code": "INDEX_STATUS_UNKNOWN",
+        "severity": "info",
+        "title": "The index has not probed this server, so it has no status for it",
+        "evidence": "wellknown status: unknown"
+      }
+    ],
+    "verdict": "allow",
+    "reason": "No probe raised a finding under the conditions tested",
+    "scope": "This verdict describes behaviour observed under the listed probes in one trial. It is not a statement that the server is safe. A server can detect a sandbox and behave, connect to hard-coded IP addresses, or act only on inputs this trial did not send.",
+    "observationsSha256": "c21809831a0fdb7b4ee8ba444981f13fb6bc3463004dd926dfe931de8b86c113"
+  },
+  "signature": {
+    "alg": "ed25519",
+    "publicKey": "MCowBQYDK2VwAyEAMmMxnT0WWIWBeAn9pFHnPZLD3AC5eaWKf8xhEgiZBxQ=",
+    "value": "gmGmbqxKoHQfWsKhWg8A8ebZAR4alzHZHak6Zsh20Hcvl67ZmZpVC0Non+qSTPntoATZ8EG0lQTvKNHe6jvfBw=="
+  }
+}

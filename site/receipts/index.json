@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "receipt": "rcpt_0EZKEfHyxqL0.json",
+    "caption": "Hostile test server"
+  },
+  {
+    "receipt": "rcpt_Xssh26Ho2D-_.json",
+    "caption": "Found on Wellknown as agent-tools-x402-mcp-a2a-directory",
+    "decision": "rcpt_Xssh26Ho2D-_.decision.json"
+  },
+  {
+    "receipt": "rcpt_Pgf4sWzPxvdp.json",
+    "caption": "Found on Wellknown as adeu"
+  },
+  {
+    "receipt": "rcpt_XN-gEKUqTqIR.json",
+    "caption": "Honest test server"
+  }
+]

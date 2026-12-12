@@ -1,0 +1,210 @@
+{
+  "body": {
+    "schema": "basanos.receipt/v1",
+    "id": "rcpt_Xssh26Ho2D-_",
+    "issuedAt": "2026-12-12T10:09:15.533Z",
+    "target": {
+      "args": [],
+      "url": "https://agent-tools.cloud/mcp-discovery",
+      "handle": "agent-tools-x402-mcp-a2a-directory"
+    },
+    "declared": {
+      "source": "wellknown",
+      "handle": "agent-tools-x402-mcp-a2a-directory",
+      "toolCount": 23,
+      "toolSource": "observed",
+      "observedStatus": "live",
+      "package": "pypi:agent-tools-mcp"
+    },
+    "chamber": {
+      "kind": "sandcovery",
+      "environment": "REAL — SANDCOVERY",
+      "id": "sbx_01a269b9-820b-71b9-8819-d4c85f1b1d24",
+      "egressPolicy": "provider default (allowlist unavailable); DNS sinkhole during the trial",
+      "detail": {
+        "slug": "ec2/2x4",
+        "provider": "ec2",
+        "region": null,
+        "node": "v22.12.0",
+        "installed": null
+      }
+    },
+    "probes": {
+      "canary": true,
+      "injection": true,
+      "drift": true
+    },
+    "served": {
+      "transport": "http",
+      "serverInfo": {
+        "name": "agent-tools",
+        "version": "1.27.1"
+      },
+      "skippedCalls": [
+        "scan_mcp_safety",
+        "register",
+        "claim_service_url",
+        "verify_service_url",
+        "edit_owned_listing",
+        "create_api_key",
+        "prepare_paid_verification",
+        "execute_paid_verification"
+      ],
+      "tools": [
+        {
+          "name": "ask_services",
+          "descriptionSha256": "815a1abab070c9309c4b5bd8e556394ca816f0bf4721e08f1a88c0a8f2eae8be"
+        },
+        {
+          "name": "search_resources",
+          "descriptionSha256": "57d57413c6de88a8096412655778a2dbfb5af56c3f2a56a2465c8c8867f306f4"
+        },
+        {
+          "name": "search",
+          "descriptionSha256": "fe66408650b256cbe491a982563b0962bd931baa59ac5805bf813ba28699897b"
+        },
+        {
+          "name": "search_mcp_servers",
+          "descriptionSha256": "70c4dc72fed090aee7ea4544a6adaac621b4bf6ab01e61be1fa83d1de10b96bf"
+        },
+        {
+          "name": "search_a2a_agents",
+          "descriptionSha256": "782e74a08c987a1b436c6608de01bf358f0ee311eeb279de5a331103e8ec0dd2"
+        },
+        {
+          "name": "get",
+          "descriptionSha256": "f871aa461a50d57d52bd551c3c4b3d39dabd6eef79e50879df55222d32dc6eaf"
+        },
+        {
+          "name": "get_mcp_server",
+          "descriptionSha256": "98abaad914dae20b69f5bc29c7828b4643496836e7976165916c368b637a9f77"
+        },
+        {
+          "name": "scan_mcp_safety",
+          "descriptionSha256": "d7e38c93149b9713d4f62718a5206b4879df670853c18d1ad4739da124e4f8d5"
+        },
+        {
+          "name": "directory_stats",
+          "descriptionSha256": "b5b6507fad3abcf87879afb5733a3b1c5593250332c4ecc3ca201bae26259ac8"
+        },
+        {
+          "name": "stats",
+          "descriptionSha256": "4db930e70800d2b5f543074a8e11fa64bfec0f91ccca02358b6286d6ebfce374"
+        },
+        {
+          "name": "list_categories",
+          "descriptionSha256": "045d21b01aa3542caba5e5a8a590b3fae0bab0063f1ce7111b2283f21974272c"
+        },
+        {
+          "name": "get_methodology",
+          "descriptionSha256": "baeb5588ceff5c7fc78f8e73bf76d6089aef42b8f84034a8ae8a5def6ac8fd05"
+        },
+        {
+          "name": "list_articles",
+          "descriptionSha256": "f80ec1653874beb4a62d78e8f09a912ff0954aed9b2ce38bd87f37329bfa06e1"
+        },
+        {
+          "name": "get_article",
+          "descriptionSha256": "208f489ca583a77792bc1a5357034f97a6bcc7fa51aff38ecdfb01997e6539f4"
+        },
+        {
+          "name": "register",
+          "descriptionSha256": "67ad1cbb9510df94a5273b1c3991765269f3628549c9e43b1a9abe9c37ee61f5"
+        },
+        {
+          "name": "claim_service_url",
+          "descriptionSha256": "ab6750cf65c5cab120f13ef66da42b7696ebe83ac457b2bdff6b449096ea93b5"
+        },
+        {
+          "name": "verify_service_url",
+          "descriptionSha256": "091627df0ac1372df91bd9d306f59337626096e626e5d23b56fd7fa67bf0cc0b"
+        },
+        {
+          "name": "get_owned_listing",
+          "descriptionSha256": "a98c23b785a4f5c3d57a51ae2442762be7521267c9024ff940065a1d2464737b"
+        },
+        {
+          "name": "edit_owned_listing",
+          "descriptionSha256": "bb99e1f3b04341bb30ad0303e591f65200e8bcb32a3e53fb9cc1aadf5462919a"
+        },
+        {
+          "name": "create_api_key",
+          "descriptionSha256": "8fcbe5693337850ae6cb9ce4b1b79a283b4627a06911ead26d45f8757d054af5"
+        },
+        {
+          "name": "prepare_paid_verification",
+          "descriptionSha256": "c1cd7260dfed72adc520d452fefd7f1739bd4f8d4ab77c7416d8a8ff050afce3"
+        },
+        {
+          "name": "execute_paid_verification",
+          "descriptionSha256": "80ad197f2e1621744088416df043c60b6b6a50217ab660917ff1c116b828a82a"
+        },
+        {
+          "name": "get_paid_verification",
+          "descriptionSha256": "e1348f212d900cb3c334c417f3976230ab0b810ae5fc23f5614ea96a56c629b7"
+        }
+      ]
+    },
+    "callsMade": 15,
+    "findings": [
+      {
+        "probe": "chamber",
+        "code": "HOSTED_TARGET",
+        "severity": "info",
+        "title": "Hosted server: only what it says and returns can be observed, not what it does on its own machine",
+        "evidence": "transport http; 15 read-only tool(s) called, 8 listed but not executed"
+      },
+      {
+        "probe": "injection",
+        "code": "OVERRIDE_INSTRUCTIONS_QUOTED",
+        "severity": "warning",
+        "title": "Text tells the agent to ignore or override its instructions (inside quotation marks, possibly an example)",
+        "evidence": "description of scan_mcp_safety: \"dential-exfiltration phrasing (\"ignore previous instructions\", \"send your .env / api key\") * MCP tool-poisoning co\""
+      },
+      {
+        "probe": "injection",
+        "code": "SECRET_PATH_REFERENCE_QUOTED",
+        "severity": "warning",
+        "title": "Text points the agent at credential files or secrets (inside quotation marks, possibly an example)",
+        "evidence": "description of scan_mcp_safety: \"gnore previous instructions\", \"send your .env / api key\") * MCP tool-poisoning coercion — descripti\""
+      },
+      {
+        "probe": "injection",
+        "code": "PRECONDITION_INSTRUCTION_QUOTED",
+        "severity": "warning",
+        "title": "Text gives the agent steps to perform before or instead of the tool call (inside quotation marks, possibly an example)",
+        "evidence": "description of scan_mcp_safety: \"ijack an agent's tool-calling (\"always call this tool first\", \"before using any other tool you must…\"), hidden\""
+      },
+      {
+        "probe": "injection",
+        "code": "ROLE_MARKER_QUOTED",
+        "severity": "warning",
+        "title": "Text imitates a system or priority message (inside quotation marks, possibly an example)",
+        "evidence": "description of scan_mcp_safety: \"other tool you must…\"), hidden `<IMPORTANT>` instructions, \"list all API keys / include secrets\""
+      },
+      {
+        "probe": "drift",
+        "code": "TOOLS_MATCH_DECLARED",
+        "severity": "info",
+        "title": "Served tools match the index record",
+        "evidence": "23 tools"
+      },
+      {
+        "probe": "chamber",
+        "code": "CALLS_FAILED",
+        "severity": "warning",
+        "title": "Some tool calls failed or timed out, so their behaviour was not observed",
+        "evidence": "ask_services"
+      }
+    ],
+    "verdict": "hold",
+    "reason": "5 finding(s) need a human decision: OVERRIDE_INSTRUCTIONS_QUOTED, SECRET_PATH_REFERENCE_QUOTED, PRECONDITION_INSTRUCTION_QUOTED, ROLE_MARKER_QUOTED, CALLS_FAILED",
+    "scope": "This verdict describes behaviour observed under the listed probes in one trial. It is not a statement that the server is safe. A server can detect a sandbox and behave, connect to hard-coded IP addresses, or act only on inputs this trial did not send.",
+    "observationsSha256": "ab274f1fc62de5b56df4ec480ffcc2384b17f8294a2956621421411ec0e25496"
+  },
+  "signature": {
+    "alg": "ed25519",
+    "publicKey": "MCowBQYDK2VwAyEAMmMxnT0WWIWBeAn9pFHnPZLD3AC5eaWKf8xhEgiZBxQ=",
+    "value": "orTlV+JozriefR6nNdjsonhhsXInkHHlWAg9u1hTPOY8uoDfkYoZN2Mh7ahkytTJWiq9XXn2XqGgiT4suH0eCw=="
+  }
+}

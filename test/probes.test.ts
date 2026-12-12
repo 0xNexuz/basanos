@@ -73,9 +73,20 @@ test("DNS sinkhole answers every A query with 127.0.0.1", async () => {
   server.close();
 });
 
-test("Wellknown records are read defensively", () => {
-  const d = toDeclared("x", { declared: { tools: [{ name: "a", description: "A" }, "b"] }, observed: { status: "live" } });
-  assert.deepEqual(d.tools?.map((t) => t.name), ["a", "b"]);
+test("Wellknown agent-record-v1 is read: observed tools, status and package", () => {
+  const record = {
+    schemaVersion: "1", handle: "acme-notes", kind: "mcp_server",
+    declared: { name: "Acme Notes", tools: null },
+    observed: { status: "live", tools: [{ name: "add_note", description: "Add" }, { name: "list_notes" }] },
+    toolSurface: { toolNames: ["add_note", "list_notes"], toolCount: 2 },
+    package: { name: "@acme/notes-mcp", registry: "npm" },
+    verification: { claimed: false },
+  };
+  const d = toDeclared("acme-notes", record);
+  assert.deepEqual(d.tools?.map((t) => t.name), ["add_note", "list_notes"]);
+  assert.equal(d.toolSource, "observed");
   assert.equal(d.observedStatus, "live");
+  assert.deepEqual(d.package, { name: "@acme/notes-mcp", registry: "npm" });
+  assert.equal(toDeclared("x", { toolSurface: { toolNames: ["a"] } }).tools?.[0].name, "a");
   assert.equal(toDeclared("x", { name: "no tools here" }).tools, null);
 });

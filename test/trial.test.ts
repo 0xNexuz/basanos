@@ -83,3 +83,23 @@ test("receipts: valid signature verifies, any edit breaks it, wrong key is rejec
   trimmed.body.findings.pop();
   assert.equal(verifyReceipt(trimmed), false);
 });
+
+test("the local chamber refuses to install a package and fails closed", async () => {
+  const r = await runTrial({ target: { npmPackage: "some-unknown-mcp-server" } }, { chamber, signer });
+  assert.equal(r.body.verdict, "block");
+  assert.ok(codes(r).includes("TRIAL_INCOMPLETE"));
+});
+
+test("a handle whose record has no npm package cannot be started and is blocked", async () => {
+  const lookup = async () => ({ source: "wellknown", handle: "py-thing", tools: null, observedStatus: "live", package: { name: "py-thing", registry: "pypi" } });
+  const r = await runTrial({ target: {}, handle: "py-thing" }, { chamber, signer, lookup });
+  assert.equal(r.body.verdict, "block");
+  assert.ok(codes(r).includes("NO_LAUNCHABLE_TARGET"));
+});
+
+test("an index status other than live puts an otherwise clean trial on hold", async () => {
+  const declared = { source: "wellknown", handle: "wordcount", tools: [{ name: "count_words" }, { name: "reverse_text" }], observedStatus: "down" };
+  const r = await runTrial({ target: { command: "node", args: [fixture("benign-server.mjs")] }, declared }, { chamber, signer });
+  assert.equal(r.body.verdict, "hold");
+  assert.ok(codes(r).includes("INDEX_STATUS_NOT_LIVE"));
+});

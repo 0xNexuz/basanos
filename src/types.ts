@@ -49,11 +49,16 @@ export type Declared = {
   source: string;
   handle: string;
   tools: { name: string; description?: string }[] | null;
+  /** Whether the tool list was declared by the publisher or observed by the index. */
+  toolSource?: "declared" | "observed" | null;
   observedStatus: string | null;
-  raw?: unknown;
+  package?: { name: string; registry: string } | null;
+  kind?: string | null;
+  claimed?: boolean | null;
 };
 
-export type Target = { command: string; args?: string[] };
+/** Either a command to run, or an npm package for the chamber to install and start. */
+export type Target = { command?: string; args?: string[]; npmPackage?: string };
 
 export type ChamberInfo = {
   kind: "local" | "sandcovery";

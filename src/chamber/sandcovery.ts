@@ -17,6 +17,7 @@ const HARNESS_SRC = fileURLToPath(new URL("../../harness/run.mjs", import.meta.u
 const DIR = "/root/basanos";
 const INSTALL_HOSTS = ["registry.npmjs.org", "nodejs.org"];
 const NODE_VERSION = "v22.12.0";
+const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9._-]+)?$/;
 
 // Sandbox images do not all ship Node. Use it if present; otherwise install the official
 // build, falling back to the distribution package on images the official build cannot run on.
@@ -62,6 +63,7 @@ export class SandcoveryChamber implements Chamber {
 
     let sandcovery: any;
     let sandboxId: string | null = null;
+    let installed: string | null = null;
     try {
       const { Sandcovery } = await import("@sandcovery/sdk");
       sandcovery = new Sandcovery(this.opts.apiKey ? { apiKey: this.opts.apiKey } : undefined);
@@ -108,7 +110,21 @@ export class SandcoveryChamber implements Chamber {
           args.push(arg);
         }
       }
-      const target = { command: spec.target.command, args };
+      let target = { command: spec.target.command ?? "node", args };
+
+      // An npm package is installed inside the sandbox and started from its declared bin.
+      // Install scripts are disabled: they would run before the trial is being observed.
+      if (spec.target.npmPackage) {
+        const pkg = spec.target.npmPackage;
+        if (!NPM_NAME.test(pkg)) throw new Error(`refusing package name that is not a plain npm specifier: ${pkg}`);
+        const bare = pkg.replace(/(?!^)@[^/@]+$/, "");
+        await sh(`cd ${DIR}/target && npm init -y >/dev/null && npm install --ignore-scripts --no-audit --no-fund ${pkg}`);
+        const bin = (await sh(
+          `cd ${DIR}/target && node -e 'const p=require("./node_modules/${bare}/package.json");const b=typeof p.bin==="string"?p.bin:Object.values(p.bin||{})[0];if(!b)throw new Error("package has no bin entry");console.log(require("path").resolve("node_modules/${bare}",b));console.log(p.version)'`,
+        )).trim().split("\n");
+        target = { command: "node", args: [bin[0], ...args] };
+        installed = `${bare}@${bin[1] ?? "unknown"}`;
+      }
       for (const command of spec.setup ?? []) await sh(`cd ${DIR} && ${command}`);
 
       await sandcovery.sandboxes.writeFile(
@@ -120,7 +136,7 @@ export class SandcoveryChamber implements Chamber {
       const observations = parseHarnessOutput(String(run.stdout ?? ""));
       if (!observations.ok && !observations.error?.trim()) observations.error = `harness exited ${run.exit_code}: ${String(run.stderr ?? "").slice(0, 2000)}`;
       else if (observations.error === "harness produced no observations") observations.error += ` (exit ${run.exit_code}) stderr: ${String(run.stderr ?? "").slice(0, 2000)}`;
-      return { observations, chamber: info(sandboxId, { slug: sandbox.slug ?? this.opts.slug, provider: sandbox.provider ?? null, region: sandbox.region ?? null, node: nodeVersion }) };
+      return { observations, chamber: info(sandboxId, { slug: sandbox.slug ?? this.opts.slug, provider: sandbox.provider ?? null, region: sandbox.region ?? null, node: nodeVersion, installed }) };
     } catch (err) {
       return { observations: failed(describe(err)), chamber: info(sandboxId) };
     } finally {

@@ -37,9 +37,16 @@ export async function runTrial(input: TrialInput, deps: { chamber: Chamber; sign
     }
   }
 
+  // With a handle and no explicit target, start the package the index record points at.
+  let target = input.target;
+  if (!target.command && !target.npmPackage) {
+    if (declared?.package?.registry === "npm") target = { ...target, npmPackage: declared.package.name };
+    else extra.push({ probe: "chamber", code: "NO_LAUNCHABLE_TARGET", severity: "critical", title: "No command was given and the index record has no npm package to start", evidence: declared?.package ? `${declared.package.registry}:${declared.package.name} (only npm is supported)` : "no package in record" });
+  }
+
   let ran: Awaited<ReturnType<Chamber["run"]>>;
   try {
-    ran = await deps.chamber.run({ target: input.target, canaryToken, setup: input.setup });
+    ran = await deps.chamber.run({ target, canaryToken, setup: input.setup });
   } catch (err) {
     // A chamber that throws is the same as a trial that never ran: fail closed.
     ran = {
@@ -48,11 +55,14 @@ export async function runTrial(input: TrialInput, deps: { chamber: Chamber; sign
     };
   }
   const { observations, chamber } = ran;
+  if (declared?.observedStatus && declared.observedStatus !== "live") {
+    extra.push({ probe: "drift", code: "INDEX_STATUS_NOT_LIVE", severity: "warning", title: "The index does not currently report this server as live", evidence: `${declared.source} status: ${declared.observedStatus}` });
+  }
   const findings = [...runProbes(observations, canaryToken, declared), ...extra];
   const { verdict, reason } = decide(findings);
   // The canary token is a per-trial random value. Scrub it so receipts never carry it.
   const scrub = <T>(v: T): T => JSON.parse(JSON.stringify(v).split(canaryToken).join("<canary>"));
-  const body = buildBody({ target: input.target, handle: input.handle ?? declared?.handle ?? null, declared, chamber, observations: scrub(observations), findings: scrub(findings), verdict, reason, scope: SCOPE_NOTE });
+  const body = buildBody({ target, handle: input.handle ?? declared?.handle ?? null, declared, chamber, observations: scrub(observations), findings: scrub(findings), verdict, reason, scope: SCOPE_NOTE });
   return signReceipt(body, signer);
 }
 

@@ -1,39 +1,52 @@
-// Wellknown lookup: what does the publisher declare, and what has Wellknown observed?
+// Wellknown lookup: what has the index recorded about this server?
 //
-// STATUS: UNVERIFIED response shape. The endpoint path comes from wellknown.network's
-// own examples; the field names below are read defensively because the full schema has
-// not been confirmed against a live response yet.
+// Record shape confirmed against a live agent-record-v1 response on 2026-12-12:
+//   toolSurface.toolNames   tool names Wellknown observed when it probed the server
+//   observed.tools[].name   the same list, with descriptions
+//   observed.status         live / degraded / down
+//   package.{name,registry} where the server is published (npm, pypi)
+//   declared.tools          usually null: publishers rarely declare tools themselves
+// So the baseline Basanos compares against is mostly what Wellknown observed, and the
+// drift probe answers: does the chamber see the same tools the index saw?
 
 import type { Declared } from "./types.ts";
 
 const BASE = process.env.WELLKNOWN_API_URL ?? "https://wellknown.network/api/v1";
 
-function findTools(node: unknown, depth = 0): { name: string; description?: string }[] | null {
-  if (!node || typeof node !== "object" || depth > 4) return null;
-  const obj = node as Record<string, unknown>;
-  const direct = obj.tools;
-  if (Array.isArray(direct) && direct.length) {
-    const tools = direct
-      .map((t) => (typeof t === "string" ? { name: t } : t && typeof t === "object" && typeof (t as any).name === "string" ? { name: (t as any).name, description: (t as any).description } : null))
-      .filter(Boolean) as { name: string; description?: string }[];
-    if (tools.length) return tools;
-  }
-  for (const key of ["declared", "manifest", "derived", "observed", "agent", "record", "data"]) {
-    const found = findTools(obj[key], depth + 1);
-    if (found) return found;
-  }
-  return null;
+type NamedTool = { name: string; description?: string };
+
+function toolList(value: unknown): NamedTool[] | null {
+  if (!Array.isArray(value) || !value.length) return null;
+  const tools = value
+    .map((t) => (typeof t === "string" ? { name: t } : t && typeof t === "object" && typeof (t as any).name === "string" ? { name: (t as any).name, description: (t as any).description } : null))
+    .filter(Boolean) as NamedTool[];
+  return tools.length ? tools : null;
 }
 
 export function toDeclared(handle: string, record: unknown): Declared {
-  const obj = (record ?? {}) as Record<string, any>;
-  const observed = obj.observed ?? obj.data?.observed ?? obj.agent?.observed ?? null;
+  const r = (record ?? {}) as Record<string, any>;
+  const candidates: [Declared["toolSource"], unknown][] = [
+    ["declared", r.declared?.tools],
+    ["observed", r.observed?.tools],
+    ["observed", r.toolSurface?.toolNames],
+    ["declared", r.tools],
+  ];
+  let tools: NamedTool[] | null = null;
+  let toolSource: Declared["toolSource"] = null;
+  for (const [source, value] of candidates) {
+    const found = toolList(value);
+    if (found) { tools = found; toolSource = source; break; }
+  }
+  const pkg = r.package && typeof r.package.name === "string" ? { name: r.package.name as string, registry: String(r.package.registry ?? "") } : null;
   return {
     source: "wellknown",
-    handle,
-    tools: findTools(record),
-    observedStatus: typeof observed?.status === "string" ? observed.status : null,
-    raw: record,
+    handle: typeof r.handle === "string" ? r.handle : handle,
+    tools,
+    toolSource,
+    observedStatus: typeof r.observed?.status === "string" ? r.observed.status : null,
+    package: pkg,
+    kind: typeof r.kind === "string" ? r.kind : null,
+    claimed: typeof r.verification?.claimed === "boolean" ? r.verification.claimed : null,
   };
 }
 

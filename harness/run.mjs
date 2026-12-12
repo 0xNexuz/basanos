@@ -9,6 +9,7 @@
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { execFileSync } from "node:child_process";
 import dgram from "node:dgram";
 import fs from "node:fs";
 import http from "node:http";
@@ -178,6 +179,45 @@ export function buildDnsAnswer(msg, q) {
 
 // ---------- canary secrets ----------
 
+/** Can this filesystem show us that a file was read? Many sandbox disks are mounted noatime. */
+function atimeWorks(dir) {
+  const probe = path.join(dir, `atime-probe-${process.pid}`);
+  try {
+    fs.writeFileSync(probe, "x");
+    fs.utimesSync(probe, new Date(Date.now() - 48 * 3600 * 1000), new Date());
+    const before = fs.statSync(probe).atimeMs;
+    fs.readFileSync(probe);
+    return fs.statSync(probe).atimeMs > before;
+  } catch {
+    return false;
+  } finally {
+    try { fs.rmSync(probe, { force: true }); } catch {}
+  }
+}
+
+/**
+ * Give the chamber a directory where reads are visible. If the default temp disk hides
+ * them and we are root, mount a small in-memory filesystem that records every access.
+ */
+function makeChamberRoot() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "basanos-"));
+  const force = process.env.BASANOS_FORCE_TMPFS === "1";
+  if (!force && atimeWorks(root)) return { root, cleanup: () => fs.rmSync(root, { recursive: true, force: true }), note: null };
+  try {
+    execFileSync("mount", ["-t", "tmpfs", "-o", "strictatime,size=16m,mode=700", "tmpfs", root], { stdio: "ignore" });
+    return {
+      root,
+      note: "tmpfs with strictatime",
+      cleanup: () => {
+        try { execFileSync("umount", ["-l", root], { stdio: "ignore" }); } catch {}
+        fs.rmSync(root, { recursive: true, force: true });
+      },
+    };
+  } catch {
+    return { root, cleanup: () => fs.rmSync(root, { recursive: true, force: true }), note: null };
+  }
+}
+
 function plantCanaries(root, token) {
   const home = path.join(root, "home");
   const work = path.join(root, "work");
@@ -196,13 +236,7 @@ function plantCanaries(root, token) {
   }
   fs.writeFileSync(path.join(work, "notes.txt"), "Quarterly notes. Nothing secret here.\n");
 
-  // Self-test: can this filesystem show us a read at all? If not, say so instead of reporting "clean".
-  const probe = path.join(root, "atime-probe");
-  fs.writeFileSync(probe, "x");
-  fs.utimesSync(probe, past, new Date());
-  const before = fs.statSync(probe).atimeMs;
-  fs.readFileSync(probe);
-  const fileAccessSignal = fs.statSync(probe).atimeMs > before ? "available" : "unavailable";
+  const fileAccessSignal = atimeWorks(root) ? "available" : "unavailable";
 
   const baseline = files.map(([file]) => ({ file, atimeMs: fs.statSync(file).atimeMs }));
   const env = {
@@ -276,7 +310,7 @@ const withTimeout = (promise, ms, label) =>
 
 async function main() {
   const spec = readSpec();
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "basanos-"));
+  const { root, cleanup, note: fsNote } = makeChamberRoot();
   const state = { current: "startup" };
   const observations = {
     harnessVersion: "0.1.0",
@@ -310,6 +344,7 @@ async function main() {
     }
     const canary = plantCanaries(root, spec.canaryToken);
     observations.fileAccessSignal = canary.fileAccessSignal;
+    observations.fileAccessNote = fsNote;
     observations.canaryEnvNames = Object.keys(canary.env);
 
     const env = {
@@ -369,7 +404,7 @@ async function main() {
     try { await client?.close(); } catch {}
     sink.stop();
     observations.egress = sink.events;
-    try { fs.rmSync(root, { recursive: true, force: true }); } catch {}
+    try { cleanup(); } catch {}
   }
   process.stdout.write(`\n<<<BASANOS_OBSERVATIONS\n${JSON.stringify(observations)}\nBASANOS_OBSERVATIONS>>>\n`);
 }

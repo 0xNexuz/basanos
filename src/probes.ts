@@ -149,10 +149,10 @@ export function driftProbe(obs: Observations, declared: Declared | null): Findin
   const undeclared = [...servedNames].filter((n) => !declaredNames.has(n));
   const missing = [...declaredNames].filter((n) => !servedNames.has(n));
   if (undeclared.length) {
-    findings.push({ probe: "drift", code: "UNDECLARED_TOOLS", severity: "warning", title: "The server offers tools its index record does not declare", evidence: undeclared.join(", ") });
+    findings.push({ probe: "drift", code: "UNDECLARED_TOOLS", severity: "warning", title: "The server offers tools that its index record does not list", evidence: undeclared.join(", ") });
   }
   if (missing.length && !obs.toolsTruncated) {
-    findings.push({ probe: "drift", code: "DECLARED_TOOLS_MISSING", severity: "warning", title: "Tools declared in the index record were not served", evidence: missing.join(", ") });
+    findings.push({ probe: "drift", code: "DECLARED_TOOLS_MISSING", severity: "warning", title: "Tools listed in the index record were not served", evidence: missing.join(", ") });
   }
   if (!findings.length) {
     findings.push({ probe: "drift", code: "TOOLS_MATCH_DECLARED", severity: "info", title: "Served tools match the index record", evidence: `${servedNames.size} tools` });

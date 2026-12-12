@@ -9,7 +9,7 @@ export type ReceiptBody = {
   id: string;
   issuedAt: string;
   target: Target & { handle: string | null };
-  declared: { source: string; handle: string; toolCount: number | null; observedStatus: string | null } | null;
+  declared: { source: string; handle: string; toolCount: number | null; toolSource: string | null; observedStatus: string | null; package: string | null } | null;
   chamber: ChamberInfo;
   probes: { canary: true; injection: true; drift: boolean };
   served: { serverInfo: Observations["serverInfo"]; tools: { name: string; descriptionSha256: string }[] };
@@ -78,7 +78,7 @@ export function buildBody(input: {
     id: `rcpt_${crypto.randomBytes(9).toString("base64url")}`,
     issuedAt: new Date().toISOString(),
     target: { ...input.target, handle: input.handle },
-    declared: declared ? { source: declared.source, handle: declared.handle, toolCount: declared.tools?.length ?? null, observedStatus: declared.observedStatus } : null,
+    declared: declared ? { source: declared.source, handle: declared.handle, toolCount: declared.tools?.length ?? null, toolSource: declared.toolSource ?? null, observedStatus: declared.observedStatus, package: declared.package ? `${declared.package.registry}:${declared.package.name}` : null } : null,
     chamber: input.chamber,
     probes: { canary: true, injection: true, drift: Boolean(declared?.tools) },
     served: { serverInfo: obs.serverInfo, tools: obs.tools.map((t) => ({ name: t.name, descriptionSha256: sha256(t.description) })) },

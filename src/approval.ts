@@ -72,6 +72,11 @@ export function effectiveVerdict(receipt: Receipt, decision: Decision | null): {
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+function targetLabel(t: { url?: string; npmPackage?: string; command?: string; args?: string[]; handle?: string | null }): string {
+  const label = t.url ?? t.npmPackage ?? [t.command, ...(t.args ?? [])].filter(Boolean).join(" ");
+  return label || (t.handle ? `${t.handle} (nothing to start)` : "(no target)");
+}
+
 const CSS = `
 :root{color-scheme:light dark;--bg:#f6f5f1;--fg:#1b1b18;--mut:#6a6860;--card:#fff;--line:#dedbd2;--allow:#1f7a4d;--hold:#a86400;--block:#b3261e}
 @media(prefers-color-scheme:dark){:root{--bg:#141412;--fg:#ecebe6;--mut:#9b998f;--card:#1d1d1a;--line:#33322d;--allow:#5fd39a;--hold:#f0b35a;--block:#ff8a80}}
@@ -92,11 +97,11 @@ a{color:inherit}table{width:100%;border-collapse:collapse}td{padding:8px 6px;bor
 const page = (title: string, body: string) =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body><main>${body}</main></body></html>`;
 
-function receiptPage(receipt: Receipt, decision: Decision | null, pinConfigured: boolean, message = ""): string {
+function receiptPage(receipt: Receipt, decision: Decision | null, pinConfigured: boolean, csrf: string, message = ""): string {
   const b = receipt.body;
   const skipped = b.served.skippedCalls ?? []; // receipts from before hosted trials lack this
   const eff = effectiveVerdict(receipt, decision);
-  const target = b.target.url ?? b.target.npmPackage ?? [b.target.command, ...(b.target.args ?? [])].join(" ");
+  const target = targetLabel(b.target);
   const findings = b.findings
     .map((f) => `<div class="f"><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span> &nbsp;<strong>${esc(f.title)}</strong><div class="mut">${esc(f.probe)} · ${esc(f.code)}</div><pre>${esc(f.evidence)}</pre></div>`)
     .join("");
@@ -104,7 +109,7 @@ function receiptPage(receipt: Receipt, decision: Decision | null, pinConfigured:
   if (b.verdict === "hold" && !decision) {
     action = pinConfigured
       ? `<div class="card"><h1>Your decision</h1><p class="mut">The agent is waiting. Approving lets it use this server; rejecting blocks it. The decision is signed and cannot be changed.</p>
-<form method="post" action="/r/${esc(b.id)}"><label>Operator PIN<input type="password" name="pin" autocomplete="off" required></label>
+<form method="post" action="/r/${esc(b.id)}"><input type="hidden" name="csrf" value="${esc(csrf)}"><label>Operator PIN<input type="password" name="pin" autocomplete="off" required></label>
 <label>Note (optional)<textarea name="note" rows="2" maxlength="500"></textarea></label>
 <button class="allow" name="decision" value="approved">Approve</button><button class="block" name="decision" value="rejected">Reject</button></form></div>`
       : `<div class="card"><p>Approvals are switched off because no operator PIN is set. Set <code>BASANOS_APPROVAL_PIN</code> and restart to decide holds.</p></div>`;
@@ -133,7 +138,7 @@ function indexPage(signerKey: string): string {
     .slice(0, 100)
     .map((r) => {
       const eff = effectiveVerdict(r, loadDecision(r, signerKey));
-      const target = r.body.target.url ?? r.body.target.npmPackage ?? [r.body.target.command, ...(r.body.target.args ?? [])].join(" ");
+      const target = targetLabel(r.body.target);
       return `<tr><td><span class="v ${esc(eff.verdict)}">${esc(eff.verdict.toUpperCase())}</span></td><td><a href="/r/${esc(r.body.id)}">${esc(target).slice(0, 140)}</a><div class="mut">${esc(r.body.issuedAt)} · ${esc(eff.basis)}</div></td></tr>`;
     })
     .join("");
@@ -144,6 +149,9 @@ function indexPage(signerKey: string): string {
 
 export function startApprovalServer(opts: { signer: Signer; pin?: string; port?: number }): Promise<{ url: string; close: () => void }> {
   const pin = opts.pin ?? "";
+  // A page on another site cannot read this token, so it cannot forge the decision form.
+  const csrf = crypto.randomBytes(24).toString("base64url");
+  const same = (a: string, b: string) => crypto.timingSafeEqual(crypto.createHash("sha256").update(a).digest(), crypto.createHash("sha256").update(b).digest());
   let failures = 0;
   const pinOk = (given: string) => {
     if (!pin || failures >= 10) return false;
@@ -158,7 +166,7 @@ export function startApprovalServer(opts: { signer: Signer; pin?: string; port?:
       "content-type": "text/html; charset=utf-8",
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
       "x-content-type-options": "nosniff",
-      "referrer-policy": "no-referrer",
+      "referrer-policy": "same-origin",
       "cache-control": "no-store",
     });
     res.end(html);
@@ -175,25 +183,29 @@ export function startApprovalServer(opts: { signer: Signer; pin?: string; port?:
       const m = /^\/r\/(rcpt_[A-Za-z0-9_-]+)$/.exec(url.pathname);
       const receipt = m ? loadReceipt(m[1]) : null;
       if (!receipt) return send(res, 404, page("Not found", '<p>No such trial. <a href="/">All trials</a></p>'));
-      if (req.method === "GET") return send(res, 200, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin)));
+      if (req.method === "GET") return send(res, 200, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf));
 
       if (req.method === "POST") {
-        // A cross-site form post from a web page carries that page's Origin. Refuse it.
-        const origin = req.headers.origin;
-        if (origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(String(origin))) return send(res, 403, page("Forbidden", "<p>Forbidden.</p>"));
+        // A cross-site form post carries that site's Origin: refuse it. Browsers may send
+        // "null" for a same-site form post, so the form token below is the real check.
+        const origin = String(req.headers.origin ?? "");
+        if (origin && origin !== "null" && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) return send(res, 403, page("Forbidden", "<p>Forbidden.</p>"));
         const chunks: Buffer[] = [];
         let size = 0;
         for await (const c of req) { size += c.length; if (size > 8192) return send(res, 413, page("Too large", "<p>Too large.</p>")); chunks.push(c); }
         const form = new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
+        if (!same(form.get("csrf") ?? "", csrf)) {
+          return send(res, 403, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf, "This form had expired. Nothing was changed. Enter the PIN and decide again."));
+        }
         const decision = form.get("decision");
-        if (decision !== "approved" && decision !== "rejected") return send(res, 400, receiptPage(receipt, null, Boolean(pin), "Choose approve or reject."));
+        if (decision !== "approved" && decision !== "rejected") return send(res, 400, receiptPage(receipt, null, Boolean(pin), csrf, "Choose approve or reject."));
         if (!pinOk(form.get("pin") ?? "")) {
-          return send(res, 403, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), failures >= 10 ? "Too many wrong PINs. Restart Basanos to try again." : "Wrong PIN. Nothing was changed."));
+          return send(res, 403, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf, failures >= 10 ? "Too many wrong PINs. Restart Basanos to try again." : "Wrong PIN. Nothing was changed."));
         }
         try {
           recordDecision(receipt, decision, form.get("note") ?? "", opts.signer);
         } catch (err) {
-          return send(res, 409, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), String((err as Error).message)));
+          return send(res, 409, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf, String((err as Error).message)));
         }
         res.writeHead(303, { location: `/r/${receipt.body.id}` });
         return res.end();

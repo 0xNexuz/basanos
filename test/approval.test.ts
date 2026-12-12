@@ -17,8 +17,10 @@ const store = fs.mkdtempSync(path.join(os.tmpdir(), "basanos-approval-"));
 let server: { url: string; close: () => void };
 let hold: any, block: any;
 
-const post = (id: string, form: Record<string, string>, headers: Record<string, string> = {}) =>
-  fetch(`${server.url}/r/${id}`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded", ...headers }, body: new URLSearchParams(form) });
+// Like a browser: load the page, take the form token from it, then post.
+const token = async (id: string) => /name="csrf" value="([^"]+)"/.exec(await (await fetch(`${server.url}/r/${id}`)).text())?.[1] ?? "";
+const post = async (id: string, form: Record<string, string>, headers: Record<string, string> = {}, withToken = true) =>
+  fetch(`${server.url}/r/${id}`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded", ...headers }, body: new URLSearchParams({ ...(withToken ? { csrf: await token(hold.body.id) } : {}), ...form }) });
 
 before(async () => {
   process.env.BASANOS_STORE = store;
@@ -48,6 +50,12 @@ test("a cross-site post is refused even with the right PIN", async () => {
   assert.equal(loadDecision(hold, signer.publicKey), null);
 });
 
+test("a post without the page's form token is refused even with the right PIN", async () => {
+  const res = await post(hold.body.id, { pin: "4321", decision: "approved" }, {}, false);
+  assert.equal(res.status, 403);
+  assert.equal(loadDecision(hold, signer.publicKey), null);
+});
+
 test("a block can never be approved", async () => {
   const res = await post(block.body.id, { pin: "4321", decision: "approved" });
   assert.equal(res.status, 409);
@@ -56,7 +64,8 @@ test("a block can never be approved", async () => {
 });
 
 test("the right PIN approves the hold, and the decision is signed and final", async () => {
-  const res = await post(hold.body.id, { pin: "4321", decision: "approved", note: "extra tool is expected" });
+  // Browsers can send "Origin: null" on a same-site form post. That must not be refused.
+  const res = await post(hold.body.id, { pin: "4321", decision: "approved", note: "extra tool is expected" }, { origin: "null" });
   assert.equal(res.status, 303);
   const decision = loadDecision(hold, signer.publicKey);
   assert.equal(decision?.body.decision, "approved");

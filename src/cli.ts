@@ -24,7 +24,13 @@ if (argv[0] === "key") {
 // `node src/cli.ts serve` opens the local page that lists trials and takes decisions on holds.
 if (argv[0] === "serve") {
   const pin = process.env.BASANOS_APPROVAL_PIN;
-  const { url } = await startApprovalServer({ signer, pin, port: Number(process.env.BASANOS_APPROVAL_PORT ?? 4827) });
+  let url: string;
+  try {
+    ({ url } = await startApprovalServer({ pin, port: Number(process.env.BASANOS_APPROVAL_PORT ?? 4827) }));
+  } catch (err) {
+    console.error(`Could not start: ${(err as Error).message}`);
+    process.exit(1);
+  }
   console.log(`Basanos trials and approvals: ${url}`);
   if (!pin) console.log("Approvals are OFF. Set BASANOS_APPROVAL_PIN to decide holds.");
   await new Promise(() => {});

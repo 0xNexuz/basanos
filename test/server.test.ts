@@ -10,7 +10,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 test("an agent can call trial and get_receipt over MCP", async () => {
-  const store = fs.mkdtempSync(path.join(os.tmpdir(), "basanos-store-"));
+  const store = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "basanos-store-")), "receipts");
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [path.join(root, "src/server.ts")],
@@ -46,12 +46,13 @@ test("an agent can call trial and get_receipt over MCP", async () => {
     assert.equal(missing.isError, true);
   } finally {
     await client.close();
-    fs.rmSync(store, { recursive: true, force: true });
+    fs.rmSync(path.dirname(store), { recursive: true, force: true });
   }
 });
 
 test("with no sandbox configured, the trial tool refuses and nothing runs", async () => {
-  const store = fs.mkdtempSync(path.join(os.tmpdir(), "basanos-store-"));
+  const store = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "basanos-store-")), "receipts");
+  fs.mkdirSync(store, { recursive: true });
   const marker = path.join(store, "ran.txt");
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -70,6 +71,6 @@ test("with no sandbox configured, the trial tool refuses and nothing runs", asyn
     assert.deepEqual(fs.readdirSync(store).filter((f) => f.startsWith("rcpt_")), []);
   } finally {
     await client.close();
-    fs.rmSync(store, { recursive: true, force: true });
+    fs.rmSync(path.dirname(store), { recursive: true, force: true });
   }
 });

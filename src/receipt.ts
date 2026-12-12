@@ -52,9 +52,9 @@ export function loadSigner(privateKeyPem?: string): Signer & { ephemeral: boolea
  */
 export function loadOrCreateSigner(dir: string): Signer {
   if (process.env.BASANOS_SIGNING_KEY) return loadSigner();
-  const file = path.join(dir, "signing-key.pem");
+  const file = path.join(process.env.BASANOS_KEYS ?? dir, "signing-key.pem");
   if (!fs.existsSync(file)) {
-    fs.mkdirSync(dir, { recursive: true });
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     const { privateKey } = crypto.generateKeyPairSync("ed25519");
     fs.writeFileSync(file, privateKey.export({ type: "pkcs8", format: "pem" }), { mode: 0o600 });
   }

@@ -97,7 +97,8 @@ server.tool(
     if (!receipt) return { isError: true, content: [{ type: "text", text: `No receipt found for ${receipt_id}` }] };
     const valid = verifyReceipt(receipt, signer.publicKey);
     // An invalid or foreign receipt is never something to act on.
-    const decision = valid ? loadDecision(receipt, signer.publicKey) : null;
+    // Checked against the decision key, which this process can read only the public half of.
+    const decision = valid ? loadDecision(receipt) : null;
     const effective = valid ? effectiveVerdict(receipt, decision) : { verdict: "block" as const, basis: "receipt signature is not valid for this installation" };
     return { content: [{ type: "text", text: JSON.stringify({ effective_verdict: effective.verdict, basis: effective.basis, signature_valid: verifyReceipt(receipt), signed_by_this_server: valid, human_decision: decision?.body ?? null, receipt }, null, 2) }] };
   },

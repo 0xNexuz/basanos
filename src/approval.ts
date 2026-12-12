@@ -9,6 +9,16 @@
 //
 // Receipts are never edited. A decision is a second signed document that points at the
 // receipt by id and by the hash of its body.
+//
+// Decisions are signed with their own key, separate from the key that signs receipts. The
+// MCP server has to hold the receipt key, and an agent that can read files can read it too,
+// so a decision signed with the receipt key proves nothing about a person. The decision
+// key is stored encrypted under the operator PIN: reading the file is not enough to sign.
+// Only the public half is readable, which is all the MCP server needs to check a decision.
+//
+// What this does not defend against: an agent that can WRITE files on this machine can
+// replace the stored public key, or Basanos itself. If the agent has that much access to
+// the machine, run Basanos somewhere the agent cannot reach.
 
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -30,13 +40,68 @@ export type DecisionBody = {
 export type Decision = { body: DecisionBody; signature: { alg: "ed25519"; publicKey: string; value: string } };
 
 const decisionFile = (id: string) => path.join(storeDir(), `${id}.decision.json`);
+const decisionKeyFile = () => path.join(process.env.BASANOS_KEYS ?? path.dirname(storeDir()), "decision-key.json");
 
-export function loadDecision(receipt: Receipt, trustedPublicKey?: string): Decision | null {
+type StoredDecisionKey = { alg: "ed25519"; publicKey: string; kdf: "scrypt"; salt: string; iv: string; tag: string; ciphertext: string };
+
+/** The public half of the decision key, or null if the operator has never set one up. */
+export function decisionPublicKey(): string | null {
+  try {
+    const stored = JSON.parse(fs.readFileSync(decisionKeyFile(), "utf8")) as StoredDecisionKey;
+    return typeof stored.publicKey === "string" ? stored.publicKey : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Open the decision key with the operator PIN, creating it on first use. Throws if the PIN
+ * does not match the stored key: the PIN is the only thing that can unlock it.
+ */
+export function openDecisionSigner(pin: string): Signer {
+  if (!pin) throw new Error("a PIN is required to open the decision key");
+  const file = decisionKeyFile();
+  const derive = (salt: Buffer) => crypto.scryptSync(pin, salt, 32);
+  if (!fs.existsSync(file)) {
+    const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
+    const salt = crypto.randomBytes(16);
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", derive(salt), iv);
+    const ciphertext = Buffer.concat([cipher.update(privateKey.export({ type: "pkcs8", format: "der" })), cipher.final()]);
+    const stored: StoredDecisionKey = {
+      alg: "ed25519",
+      publicKey: publicKey.export({ type: "spki", format: "der" }).toString("base64"),
+      kdf: "scrypt", salt: salt.toString("base64"), iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64"),
+    };
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(stored, null, 2), { mode: 0o600, flag: "wx" });
+  }
+  const stored = JSON.parse(fs.readFileSync(file, "utf8")) as StoredDecisionKey;
+  let der: Buffer;
+  try {
+    const decipher = crypto.createDecipheriv("aes-256-gcm", derive(Buffer.from(stored.salt, "base64")), Buffer.from(stored.iv, "base64"));
+    decipher.setAuthTag(Buffer.from(stored.tag, "base64"));
+    der = Buffer.concat([decipher.update(Buffer.from(stored.ciphertext, "base64")), decipher.final()]);
+  } catch {
+    throw new Error("that PIN does not open the stored decision key");
+  }
+  const privateKey = crypto.createPrivateKey({ key: der, type: "pkcs8", format: "der" });
+  const publicKey = crypto.createPublicKey(privateKey).export({ type: "spki", format: "der" }).toString("base64");
+  if (publicKey !== stored.publicKey) throw new Error("the stored decision key is damaged");
+  return { publicKey, sign: (data) => crypto.sign(null, Buffer.from(data), privateKey).toString("base64") };
+}
+
+/**
+ * A decision counts only if it is signed by the decision key (never the receipt key) and is
+ * bound to this exact receipt body. With no decision key set up, no decision counts.
+ */
+export function loadDecision(receipt: Receipt, trustedPublicKey: string | null = decisionPublicKey()): Decision | null {
+  if (!trustedPublicKey) return null;
   try {
     const d = JSON.parse(fs.readFileSync(decisionFile(receipt.body.id), "utf8")) as Decision;
     // A decision only counts if it is validly signed and bound to this exact receipt body.
     if (d.body.receiptId !== receipt.body.id || d.body.receiptBodySha256 !== sha256(canonical(receipt.body))) return null;
-    if (trustedPublicKey && d.signature.publicKey !== trustedPublicKey) return null;
+    if (d.signature.publicKey !== trustedPublicKey) return null;
     const key = crypto.createPublicKey({ key: Buffer.from(d.signature.publicKey, "base64"), type: "spki", format: "der" });
     return crypto.verify(null, Buffer.from(canonical(d.body)), key, Buffer.from(d.signature.value, "base64")) ? d : null;
   } catch {
@@ -138,11 +203,11 @@ ${message ? `<div class="note">${esc(message)}</div>` : ""}${action}
   );
 }
 
-function indexPage(signerKey: string): string {
+function indexPage(): string {
   const rows = listReceipts()
     .slice(0, 100)
     .map((r) => {
-      const eff = effectiveVerdict(r, loadDecision(r, signerKey));
+      const eff = effectiveVerdict(r, loadDecision(r));
       const target = targetLabel(r.body.target);
       return `<tr><td><span class="v ${esc(eff.verdict)}">${esc(eff.verdict.toUpperCase())}</span></td><td><a href="/r/${esc(r.body.id)}">${esc(target).slice(0, 140)}</a><div class="mut">${esc(r.body.issuedAt)} · ${esc(eff.basis)}</div></td></tr>`;
     })
@@ -152,8 +217,10 @@ function indexPage(signerKey: string): string {
 
 // ---------- server ----------
 
-export function startApprovalServer(opts: { signer: Signer; pin?: string; port?: number }): Promise<{ url: string; close: () => void }> {
+export function startApprovalServer(opts: { pin?: string; port?: number }): Promise<{ url: string; close: () => void }> {
   const pin = opts.pin ?? "";
+  // Unlocks (or creates) the decision key now, so a wrong PIN is reported at start-up.
+  const decisionSigner = pin ? openDecisionSigner(pin) : null;
   // A page on another site cannot read this token, so it cannot forge the decision form.
   const csrf = crypto.randomBytes(24).toString("base64url");
   const same = (a: string, b: string) => crypto.timingSafeEqual(crypto.createHash("sha256").update(a).digest(), crypto.createHash("sha256").update(b).digest());
@@ -183,12 +250,12 @@ export function startApprovalServer(opts: { signer: Signer; pin?: string; port?:
       const host = String(req.headers.host ?? "").replace(/:\d+$/, "");
       if (host !== "127.0.0.1" && host !== "localhost") return send(res, 403, page("Forbidden", "<p>Forbidden.</p>"));
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
-      if (req.method === "GET" && url.pathname === "/") return send(res, 200, indexPage(opts.signer.publicKey));
+      if (req.method === "GET" && url.pathname === "/") return send(res, 200, indexPage());
 
       const m = /^\/r\/(rcpt_[A-Za-z0-9_-]+)$/.exec(url.pathname);
       const receipt = m ? loadReceipt(m[1]) : null;
       if (!receipt) return send(res, 404, page("Not found", '<p>No such trial. <a href="/">All trials</a></p>'));
-      if (req.method === "GET") return send(res, 200, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf));
+      if (req.method === "GET") return send(res, 200, receiptPage(receipt, loadDecision(receipt), Boolean(pin), csrf));
 
       if (req.method === "POST") {
         // A cross-site form post carries that site's Origin: refuse it. Browsers may send
@@ -200,17 +267,17 @@ export function startApprovalServer(opts: { signer: Signer; pin?: string; port?:
         for await (const c of req) { size += c.length; if (size > 8192) return send(res, 413, page("Too large", "<p>Too large.</p>")); chunks.push(c); }
         const form = new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
         if (!same(form.get("csrf") ?? "", csrf)) {
-          return send(res, 403, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf, "This form had expired. Nothing was changed. Enter the PIN and decide again."));
+          return send(res, 403, receiptPage(receipt, loadDecision(receipt), Boolean(pin), csrf, "This form had expired. Nothing was changed. Enter the PIN and decide again."));
         }
         const decision = form.get("decision");
         if (decision !== "approved" && decision !== "rejected") return send(res, 400, receiptPage(receipt, null, Boolean(pin), csrf, "Choose approve or reject."));
         if (!pinOk(form.get("pin") ?? "")) {
-          return send(res, 403, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf, failures >= 10 ? "Too many wrong PINs. Restart Basanos to try again." : "Wrong PIN. Nothing was changed."));
+          return send(res, 403, receiptPage(receipt, loadDecision(receipt), Boolean(pin), csrf, failures >= 10 ? "Too many wrong PINs. Restart Basanos to try again." : "Wrong PIN. Nothing was changed."));
         }
         try {
-          recordDecision(receipt, decision, form.get("note") ?? "", opts.signer, form.get("approver") ?? "");
+          recordDecision(receipt, decision, form.get("note") ?? "", decisionSigner!, form.get("approver") ?? "");
         } catch (err) {
-          return send(res, 409, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf, String((err as Error).message)));
+          return send(res, 409, receiptPage(receipt, loadDecision(receipt), Boolean(pin), csrf, String((err as Error).message)));
         }
         res.writeHead(303, { location: `/r/${receipt.body.id}` });
         return res.end();

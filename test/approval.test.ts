@@ -18,7 +18,9 @@ let server: { url: string; close: () => void };
 let hold: any, block: any;
 
 // Like a browser: load the page, take the form token from it, then post.
-const token = async (id: string) => /name="csrf" value="([^"]+)"/.exec(await (await fetch(`${server.url}/r/${id}`)).text())?.[1] ?? "";
+// The token is fixed for the life of the server, so read it once while a form is still shown.
+let formToken = "";
+const token = async (id: string) => (formToken ||= /name="csrf" value="([^"]+)"/.exec(await (await fetch(`${server.url}/r/${id}`)).text())?.[1] ?? "");
 const post = async (id: string, form: Record<string, string>, headers: Record<string, string> = {}, withToken = true) =>
   fetch(`${server.url}/r/${id}`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded", ...headers }, body: new URLSearchParams({ ...(withToken ? { csrf: await token(hold.body.id) } : {}), ...form }) });
 

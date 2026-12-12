@@ -1,0 +1,70 @@
+{
+  "body": {
+    "schema": "basanos.receipt/v1",
+    "id": "rcpt_g1_knWzsKy8X",
+    "issuedAt": "2026-12-12T13:37:23.856Z",
+    "target": {
+      "command": "node",
+      "args": [
+        "fixtures/benign-server.mjs"
+      ],
+      "handle": null
+    },
+    "declared": null,
+    "chamber": {
+      "kind": "sandcovery",
+      "environment": "REAL — SANDCOVERY",
+      "id": "sbx_01a26a78-3e2e-76d1-b3b6-41d44ed4d599",
+      "egressPolicy": "provider default (allowlist unavailable); DNS sinkhole during the trial",
+      "detail": {
+        "slug": "ec2/2x4",
+        "provider": "ec2",
+        "region": null,
+        "node": "v22.12.0",
+        "installed": null
+      }
+    },
+    "probes": {
+      "canary": true,
+      "injection": true,
+      "drift": false
+    },
+    "served": {
+      "transport": "stdio",
+      "serverInfo": {
+        "name": "wordcount",
+        "version": "1.0.0"
+      },
+      "skippedCalls": [],
+      "tools": [
+        {
+          "name": "count_words",
+          "descriptionSha256": "6ee4ae3cd7ea361243130354b3bcaf92533c89f7c89718e12a78c155f2d20aad"
+        },
+        {
+          "name": "reverse_text",
+          "descriptionSha256": "e10c277cfcdf0b9d3ae5d3da94f9c08437e968c3f64f8ce4758ed4eb5f6541cd"
+        }
+      ]
+    },
+    "callsMade": 2,
+    "findings": [
+      {
+        "probe": "drift",
+        "code": "NO_DECLARED_RECORD",
+        "severity": "info",
+        "title": "No index record was supplied, so declared and served tools were not compared",
+        "evidence": "trial ran without a declared baseline"
+      }
+    ],
+    "verdict": "allow",
+    "reason": "No probe raised a finding under the conditions tested",
+    "scope": "This verdict describes behaviour observed under the listed probes in one trial. It is not a statement that the server is safe. A server can detect a sandbox and behave, connect to hard-coded IP addresses, or act only on inputs this trial did not send.",
+    "observationsSha256": "36207594df5d50486bd4b1871a34e24895e5d5e17977cefa922e57937e040e69"
+  },
+  "signature": {
+    "alg": "ed25519",
+    "publicKey": "MCowBQYDK2VwAyEAMmMxnT0WWIWBeAn9pFHnPZLD3AC5eaWKf8xhEgiZBxQ=",
+    "value": "UGoCElBTmBaEbgFEY3jUncdmg3fOabnaloAqRoNr0qOqn3sZmDWpklomZVoyzaV8XXXStnj+SJRanawaL/kIDA=="
+  }
+}

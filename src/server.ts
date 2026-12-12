@@ -11,22 +11,20 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { LocalChamber } from "./chamber/local.ts";
 import path from "node:path";
-import { effectiveVerdict, loadDecision, startApprovalServer } from "./approval.ts";
+import { effectiveVerdict, loadDecision } from "./approval.ts";
 import { loadOrCreateSigner, verifyReceipt } from "./receipt.ts";
 import { loadReceipt, runTrial, saveReceipt, storeDir } from "./trial.ts";
 import type { Chamber } from "./types.ts";
 
 const signer = loadOrCreateSigner(path.dirname(storeDir()));
 
-// Approval page for holds. Local only; decisions need the operator PIN, which is never
-// exposed through the tools below.
-let approvalUrl: string | null = null;
-try {
-  const approval = await startApprovalServer({ signer, pin: process.env.BASANOS_APPROVAL_PIN, port: Number(process.env.BASANOS_APPROVAL_PORT ?? 4827) });
-  approvalUrl = approval.url;
-  console.error(`[basanos] trials and approvals: ${approval.url}${process.env.BASANOS_APPROVAL_PIN ? "" : "  (approvals OFF: set BASANOS_APPROVAL_PIN)"}`);
-} catch (err) {
-  console.error(`[basanos] approval page did not start: ${(err as Error).message}`);
+// Holds are decided on a separate page that the operator starts themselves
+// (`node src/cli.ts serve`), in their own terminal, with their own PIN. This server never
+// holds the PIN: it is launched from the agent's configuration, and anything in that
+// configuration is readable by the agent.
+const reviewBase = `http://127.0.0.1:${Number(process.env.BASANOS_APPROVAL_PORT ?? 4827)}`;
+if (process.env.BASANOS_APPROVAL_PIN) {
+  console.error("[basanos] BASANOS_APPROVAL_PIN is set in this server's environment and is being ignored. Remove it from the agent configuration and set it only where you run `node src/cli.ts serve`.");
 }
 
 // An agent asks for a trial precisely because it does not trust the target, so the target
@@ -48,7 +46,7 @@ async function chamberFor(): Promise<Chamber> {
 
 const NEXT = {
   allow: "No probe raised a finding. You may call the server. This is not a guarantee of safety.",
-  hold: "Do not call the server yet. Show the findings to the user and ask them to decide on the approval page. You cannot approve this yourself. After they decide, call get_receipt and act on effective_verdict.",
+  hold: "Do not call the server yet. Show the findings to the user and ask them to decide on the approval page (review_url). You cannot approve this yourself: the decision needs a PIN that only the operator has. After they decide, call get_receipt and act on effective_verdict.",
   block: "Do not call the server. Tell the user why.",
 } as const;
 
@@ -81,7 +79,7 @@ server.tool(
       next_step: NEXT[body.verdict],
       reason: body.reason,
       receipt_id: body.id,
-      ...(approvalUrl ? { review_url: `${approvalUrl}/r/${body.id}` } : {}),
+      ...(body.verdict === "hold" ? { review_url: `${reviewBase}/r/${body.id}`, review_note: "The operator opens this page after starting `node src/cli.ts serve` in their own terminal." } : {}),
       chamber: body.chamber.environment,
       findings: body.findings.map(({ severity, code, title, evidence }) => ({ severity, code, title, evidence })),
       scope: body.scope,

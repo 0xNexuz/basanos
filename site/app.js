@@ -79,7 +79,7 @@ async function render(entry, tampered) {
   const title = $("d-title");
   title.replaceChildren(el("span", "", "Trial verdict  "), badge(b.verdict));
   if (eff !== b.verdict) title.append(el("span", "", "  →  "), badge(eff));
-  $("d-reason").textContent = b.reason + (decision ? ` · ${decision.body.decision} by a person at ${decision.body.decidedAt}` + (decision.body.note ? ` (“${decision.body.note}”)` : "") : "");
+  $("d-reason").textContent = b.reason + (decision ? ` · ${decision.body.decision} by ${decision.body.approver ? decision.body.approver + " (self-declared)" : "a person"} at ${decision.body.decidedAt}` + (decision.body.note ? ` (“${decision.body.note}”)` : "") : "");
 
   const facts = [
     ["Target", targetLabel(b.target)],

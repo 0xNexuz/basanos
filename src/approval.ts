@@ -1,9 +1,10 @@
 // Human approval for HOLD verdicts.
 //
 // A hold means Basanos found something a rule cannot settle. A person decides, on a page
-// served from this machine only (127.0.0.1). The decision needs an operator PIN that the
-// human sets in BASANOS_APPROVAL_PIN and that is never returned through the MCP tools,
-// so the agent that asked for the trial cannot approve its own request by fetching a URL.
+// served from this machine only (127.0.0.1) by a process the operator starts themselves
+// (`node src/cli.ts serve`). The decision needs an operator PIN set in that process's
+// environment. The MCP server never holds the PIN and never returns it, so the agent that
+// asked for the trial cannot approve its own request by fetching a URL.
 // With no PIN configured, approvals are off and every hold stays a hold.
 //
 // Receipts are never edited. A decision is a second signed document that points at the
@@ -21,6 +22,8 @@ export type DecisionBody = {
   receiptId: string;
   receiptBodySha256: string;
   decision: "approved" | "rejected";
+  /** Name the person typed. Self-declared: the signature proves the installation, not the person. */
+  approver: string;
   note: string;
   decidedAt: string;
 };
@@ -41,7 +44,7 @@ export function loadDecision(receipt: Receipt, trustedPublicKey?: string): Decis
   }
 }
 
-export function recordDecision(receipt: Receipt, decision: "approved" | "rejected", note: string, signer: Signer): Decision {
+export function recordDecision(receipt: Receipt, decision: "approved" | "rejected", note: string, signer: Signer, approver = ""): Decision {
   if (receipt.body.verdict !== "hold") throw new Error(`only a hold can be decided; this receipt is ${receipt.body.verdict}`);
   if (!verifyReceipt(receipt)) throw new Error("receipt signature is not valid");
   if (fs.existsSync(decisionFile(receipt.body.id))) throw new Error("this receipt has already been decided");
@@ -50,6 +53,7 @@ export function recordDecision(receipt: Receipt, decision: "approved" | "rejecte
     receiptId: receipt.body.id,
     receiptBodySha256: sha256(canonical(receipt.body)),
     decision,
+    approver: approver.trim().slice(0, 80),
     note: note.slice(0, 500),
     decidedAt: new Date().toISOString(),
   };
@@ -89,7 +93,7 @@ dl{display:grid;grid-template-columns:120px 1fr;gap:4px 14px;margin:12px 0 0}dt{
 .f{border-top:1px solid var(--line);padding:12px 0}.f:first-child{border-top:0}.sev{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .critical{color:var(--block)}.warning{color:var(--hold)}.info{color:var(--mut)}
 pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
-input,textarea,button{font:inherit;color:inherit}input[type=password],textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:4px 0 12px}
+input,textarea,button{font:inherit;color:inherit}input[type=password],input[type=text],textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:4px 0 12px}
 button{border:1.5px solid currentColor;background:transparent;border-radius:6px;padding:8px 18px;font-weight:600;cursor:pointer;margin-right:8px}
 a{color:inherit}table{width:100%;border-collapse:collapse}td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
 .note{border-left:3px solid var(--hold);padding:2px 12px;margin:14px 0}`;
@@ -110,11 +114,12 @@ function receiptPage(receipt: Receipt, decision: Decision | null, pinConfigured:
     action = pinConfigured
       ? `<div class="card"><h1>Your decision</h1><p class="mut">The agent is waiting. Approving lets it use this server; rejecting blocks it. The decision is signed and cannot be changed.</p>
 <form method="post" action="/r/${esc(b.id)}"><input type="hidden" name="csrf" value="${esc(csrf)}"><label>Operator PIN<input type="password" name="pin" autocomplete="off" required></label>
+<label>Your name (recorded in the signed decision)<input type="text" name="approver" maxlength="80" autocomplete="off"></label>
 <label>Note (optional)<textarea name="note" rows="2" maxlength="500"></textarea></label>
 <button class="allow" name="decision" value="approved">Approve</button><button class="block" name="decision" value="rejected">Reject</button></form></div>`
       : `<div class="card"><p>Approvals are switched off because no operator PIN is set. Set <code>BASANOS_APPROVAL_PIN</code> and restart to decide holds.</p></div>`;
   } else if (decision) {
-    action = `<div class="card"><h1>Decision: <span class="${decision.body.decision === "approved" ? "allow" : "block"}">${esc(decision.body.decision)}</span></h1><p class="mut">${esc(decision.body.decidedAt)}${decision.body.note ? ` · ${esc(decision.body.note)}` : ""}</p></div>`;
+    action = `<div class="card"><h1>Decision: <span class="${decision.body.decision === "approved" ? "allow" : "block"}">${esc(decision.body.decision)}</span></h1><p class="mut">${esc(decision.body.decidedAt)}${decision.body.approver ? ` · by ${esc(decision.body.approver)} (self-declared)` : ""}${decision.body.note ? ` · ${esc(decision.body.note)}` : ""}</p></div>`;
   }
   return page(
     `Basanos ${b.id}`,
@@ -203,7 +208,7 @@ export function startApprovalServer(opts: { signer: Signer; pin?: string; port?:
           return send(res, 403, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf, failures >= 10 ? "Too many wrong PINs. Restart Basanos to try again." : "Wrong PIN. Nothing was changed."));
         }
         try {
-          recordDecision(receipt, decision, form.get("note") ?? "", opts.signer);
+          recordDecision(receipt, decision, form.get("note") ?? "", opts.signer, form.get("approver") ?? "");
         } catch (err) {
           return send(res, 409, receiptPage(receipt, loadDecision(receipt, opts.signer.publicKey), Boolean(pin), csrf, String((err as Error).message)));
         }

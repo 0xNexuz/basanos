@@ -67,10 +67,11 @@ test("a block can never be approved", async () => {
 
 test("the right PIN approves the hold, and the decision is signed and final", async () => {
   // Browsers can send "Origin: null" on a same-site form post. That must not be refused.
-  const res = await post(hold.body.id, { pin: "4321", decision: "approved", note: "extra tool is expected" }, { origin: "null" });
+  const res = await post(hold.body.id, { pin: "4321", decision: "approved", note: "extra tool is expected", approver: "Ada" }, { origin: "null" });
   assert.equal(res.status, 303);
   const decision = loadDecision(hold, signer.publicKey);
   assert.equal(decision?.body.decision, "approved");
+  assert.equal(decision?.body.approver, "Ada");
   assert.equal(effectiveVerdict(hold, decision).verdict, "allow");
   const again = await post(hold.body.id, { pin: "4321", decision: "rejected" });
   assert.equal(again.status, 409);

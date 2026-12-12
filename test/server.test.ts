@@ -32,6 +32,9 @@ test("an agent can call trial and get_receipt over MCP", async () => {
     assert.equal(good.verdict, "allow");
     assert.equal(bad.verdict, "block");
     assert.match(bad.next_step, /Do not call/);
+    // Nothing the agent receives may contain an approval secret, and a block offers no review link.
+    assert.equal(bad.review_url, undefined);
+    assert.ok(!JSON.stringify([good, bad]).toLowerCase().includes("pin\""));
 
     const fetched: any = await client.callTool({ name: "get_receipt", arguments: { receipt_id: bad.receipt_id } });
     const parsed = JSON.parse(fetched.content[0].text);

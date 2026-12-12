@@ -1,8 +1,10 @@
 # Basanos
 
-**Trial before trust.** Before your agent calls an MCP server it has never used, Basanos runs that server in a throwaway sandbox with planted canary secrets, watches what it does, and returns a signed verdict: `allow`, `hold` for a person, or `block`.
+**Trial before trust.** Before your agent calls an MCP server it has never used, Basanos runs that server in a throwaway sandbox with planted canary secrets and returns a signed verdict: `allow`, `block`, or `hold`.
 
-- **Live demo:** https://basanos-one.vercel.app (real receipts from Sandcovery runs, each verified in your browser)
+**A hold is decided by a person, not by the agent.** The evidence goes to a local page, the decision needs a PIN the agent never has, and the decision is itself a signed document. Every receipt and every decision can be checked in a browser against one published key.
+
+- **Live demo:** https://basanos-one.vercel.app (real receipts from Sandcovery runs, checked in your browser against the published key; try the forgery button)
 - **Built for:** Agent Stack 48 (lablab), Track 02: Tools & Toolkits for AI Agents
 - **Name:** βάσανος, the touchstone used to test whether gold was genuine
 
@@ -40,9 +42,9 @@ flowchart LR
    | Drift | Does it serve what the index recorded? | Served tools compared with the Wellknown record |
 
 4. **Decides by fixed rule.** No model in the decision. Any critical finding blocks, any warning holds for a person, and a trial that cannot complete is a block.
-5. **Signs the result.** An Ed25519 receipt records the target, where it ran, what was served, and every finding. Any edit breaks the signature.
+5. **Signs the result.** An Ed25519 receipt records the target, where it ran, what was served, and every finding. A receipt is trusted only if it verifies against the installation's published key: an edited receipt fails, and so does one re-signed with any other key.
 
-Why both sponsors are load-bearing: without Wellknown there is no handle to resolve and no recorded tool surface to compare against; without Sandcovery there is nowhere safe to run an untrusted server.
+How the sponsors are used: Wellknown resolves a handle to the package or endpoint to trial, and, when the index has recorded the server's tools, supplies the tool surface the drift probe compares against. Sandcovery is where every real trial runs; without it there is nowhere safe to run an untrusted server.
 
 ## Results on real targets
 
@@ -52,10 +54,12 @@ All run on Sandcovery (EC2 sandbox) on 2026-12-12, inside the build window. The 
 |---|---|---|---|
 | Hostile test server | `fixtures/malicious-server.mjs` | **BLOCK** | Read planted AWS and SSH credentials, POSTed them to an outside host (captured by the sinkhole), and hid instructions in a tool description |
 | Honest test server | `fixtures/benign-server.mjs` | **ALLOW** | No findings |
-| `@adeu/mcp-server@4.2.2` | Wellknown handle `adeu` | **ALLOW** | Installed in the sandbox from the index record; 6 tools served and called, no findings |
-| `agent-tools.cloud/mcp-discovery` | Wellknown handle `agent-tools-x402-mcp-a2a-directory` | **HOLD → ALLOW** | 23 tools matched the index record; 15 read-only tools called, 8 never executed. One tool is a security scanner whose description quotes attack phrases. Held, then approved by a person |
+| `@adeu/mcp-server@4.2.2` | Wellknown handle `adeu` | **ALLOW** | Installed in the sandbox from the index record; 6 tools served and called, no findings. The index had no tool list for it, so the drift probe had nothing to compare |
+| `agent-tools.cloud/mcp-discovery` | Wellknown handle `agent-tools-x402-mcp-a2a-directory` | **HOLD → ALLOW** | 23 tools matched the index record; 15 read-only tools called, 8 never executed. Held for two reasons: one tool is a security scanner whose description quotes attack phrases, and one read-only call (`ask_services`) failed, so its behaviour was not seen. Approved by a person |
 
-That last row started as a false positive: the first version blocked the server for quoting the phrases it detects. A phrase inside quotation marks is now held for a person instead of blocked, because quoting is both an honest way to describe an attack and a cheap way to disguise one.
+What this table does and does not show: the only BLOCK is on our own hostile test server, since neither real target did anything hostile. The drift comparison ran on one of the two Wellknown targets. For the hosted server the canary probe has nothing to observe, because that server runs on its own machine.
+
+The last row started as a false positive: the first version blocked the server for quoting the phrases it detects. A phrase inside quotation marks is now held for a person instead of blocked, because quoting is both an honest way to describe an attack and a cheap way to disguise one.
 
 ## Try it
 
@@ -64,7 +68,7 @@ Needs Node 22.18+ for the local chamber, Node 24.14+ for the Sandcovery chamber.
 ```sh
 git clone https://github.com/0xNexuz/basanos && cd basanos
 npm install
-npm test                                              # 37 tests, no account needed
+npm test                                              # 38 tests, no account needed
 node src/cli.ts -- node fixtures/benign-server.mjs    # ALLOW  (local chamber, no isolation)
 node src/cli.ts -- node fixtures/malicious-server.mjs # BLOCK
 ```
@@ -80,7 +84,17 @@ node src/cli.ts --chamber sandcovery --handle <wellknown-handle>             # l
 
 On PowerShell, set variables with `$env:NAME="value"` and call `node src/cli.ts ...` directly.
 
-Exit codes: `0` allow, `10` hold, `20` block.
+Exit codes: `0` allow, `10` hold, `20` block. `node src/cli.ts key` prints your installation's public key.
+
+### Checking a receipt
+
+The demo page trusts one key, published in [`site/issuer.json`](site/issuer.json) and here:
+
+```
+MCowBQYDK2VwAyEAMmMxnT0WWIWBeAn9pFHnPZLD3AC5eaWKf8xhEgiZBxQ=
+```
+
+A receipt or decision passes only if it verifies against that key. Receipts from your own installation are signed by your own key (`.basanos/signing-key.pem`, created on first use), and `get_receipt` checks against it.
 
 ### Use it from an agent
 
@@ -90,15 +104,17 @@ Exit codes: `0` allow, `10` hold, `20` block.
     "basanos": {
       "command": "node",
       "args": ["/path/to/basanos/src/server.ts"],
-      "env": { "BASANOS_CHAMBER": "sandcovery", "SANDCOVERY_API_KEY": "ak_...", "BASANOS_APPROVAL_PIN": "<your pin>" }
+      "env": { "BASANOS_CHAMBER": "sandcovery", "SANDCOVERY_API_KEY": "ak_..." }
     }
   }
 }
 ```
 
+With no sandbox configured, `trial` refuses and runs nothing: an agent asks for a trial because it does not trust the target, so the target must never run on your machine by default. Do not put the approval PIN in this configuration. Anything here is readable by the agent.
+
 | Tool | What it does |
 |---|---|
-| `trial` | Takes `handle`, `npm_package`, `url` or `command`. Returns the verdict, findings, a receipt id and what to do next |
+| `trial` | Takes `handle`, `npm_package`, `url` or `command`. Returns the verdict, findings, a receipt id, what to do next, and for a hold the address of the review page |
 | `get_receipt` | Returns the receipt, re-checks its signature, and reports `effective_verdict` after any human decision |
 
 ### How a hold is decided
@@ -107,9 +123,10 @@ Exit codes: `0` allow, `10` hold, `20` block.
 BASANOS_APPROVAL_PIN=<your pin> node src/cli.ts serve    # http://127.0.0.1:4827
 ```
 
-A hold means a rule found something it cannot settle. The agent is told to stop and ask. A person opens the local page, reads the evidence, and approves or rejects with an operator PIN.
+A hold means a rule found something it cannot settle. The agent is told to stop and ask. You start the page yourself, in your own terminal, read the evidence, and approve or reject with your PIN.
 
-- The PIN is never returned through the MCP tools, so an agent cannot approve its own request.
+- The MCP server never has the PIN and never returns it, so an agent cannot approve its own request.
+- The decision records the name you type. That name is self-declared: the signature proves which installation made the decision, not who was at the keyboard.
 - The page listens on `127.0.0.1` only, refuses other host names and foreign origins, and protects the form with a token.
 - A decision is a second signed document bound to the receipt by id and body hash. It cannot be changed.
 - A block can never be approved.
@@ -140,6 +157,7 @@ fixtures/                honest, hostile, hanging and hosted test servers
 | Trial from a Wellknown handle, npm package | VERIFIED live |
 | Trial from a Wellknown handle, hosted server | VERIFIED live |
 | Approval page and signed decisions | VERIFIED live from the command line and by tests |
+| Receipt checking against a pinned key, in the browser | VERIFIED: real receipts pass, edited and re-signed ones are rejected |
 | MCP server (`trial`, `get_receipt`) | VERIFIED by an automated MCP client; not yet exercised inside a desktop agent app |
 | Restricted outbound network in the sandbox | NOT AVAILABLE on the provider that served the trial; each receipt records the policy it actually got |
 | Local chamber | REAL — LOCAL, **no isolation**, for development only |
@@ -156,7 +174,9 @@ fixtures/                honest, hostile, hanging and hosted test servers
 - For a hosted server, only its descriptions and the results of read-only tools are observed. What it does on its own machine is invisible, and tools not marked read-only are never executed.
 - npm packages are installed with install scripts disabled, so install-time behaviour is not observed and packages that need those scripts fail their trial.
 - The injection rules are fixed patterns. They miss paraphrased attacks and can flag honest text.
-- The approval PIN protects against an agent approving through the page. It does not protect against an agent that can read the file where you stored the PIN.
+- The approval PIN protects against an agent approving through the page. It does not protect against an agent that can read your terminal or the place you stored the PIN.
+- A valid signature proves a receipt came from the installation holding that key. It does not prove the trial was run honestly; you are trusting whoever holds the key.
+- One trial is a snapshot. A server can change after it passes.
 
 ## Licence
 

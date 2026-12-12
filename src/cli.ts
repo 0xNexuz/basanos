@@ -15,6 +15,12 @@ import type { Chamber } from "./types.ts";
 const argv = process.argv.slice(2);
 const signer = loadOrCreateSigner(path.dirname(storeDir()));
 
+// `node src/cli.ts key` prints this installation's public key, for checking receipts.
+if (argv[0] === "key") {
+  console.log(signer.publicKey);
+  process.exit(0);
+}
+
 // `node src/cli.ts serve` opens the local page that lists trials and takes decisions on holds.
 if (argv[0] === "serve") {
   const pin = process.env.BASANOS_APPROVAL_PIN;
@@ -42,6 +48,8 @@ if (kind === "sandcovery") {
   const { SandcoveryChamber } = await import("./chamber/sandcovery.ts");
   chamber = new SandcoveryChamber();
 } else {
+  // A person typed this command, so the local chamber is allowed here, but say what it is.
+  if (!url) console.error("WARNING: local chamber. The target runs on THIS machine with no isolation. Use --chamber sandcovery for anything you do not already trust.");
   chamber = new LocalChamber();
 }
 
@@ -60,6 +68,6 @@ if (body.chamber.detail) console.log(`detail   ${JSON.stringify(body.chamber.det
 console.log(`served   ${body.served.tools.length} tools over ${body.served.transport}, ${body.callsMade} called${body.served.skippedCalls.length ? `, ${body.served.skippedCalls.length} not executed` : ""}`);
 console.log(`reason   ${body.reason}`);
 for (const f of body.findings) console.log(`  [${f.severity}] ${f.code}: ${f.title}\n      ${f.evidence}`);
-console.log(`receipt  ${file}  (signature ${verifyReceipt(receipt) ? "valid" : "INVALID"})`);
+console.log(`receipt  ${file}  (signature ${verifyReceipt(receipt, signer.publicKey) ? "valid, this installation's key" : "INVALID"})`);
 if (body.verdict === "hold") console.log(`decide   run "node src/cli.ts serve" and open http://127.0.0.1:${process.env.BASANOS_APPROVAL_PORT ?? 4827}/r/${body.id}`);
 process.exit(body.verdict === "allow" ? 0 : body.verdict === "hold" ? 10 : 20);

@@ -1,11 +1,14 @@
 // Sandcovery chamber: the trial runs in an ephemeral sandbox that is destroyed afterwards.
 //
-// STATUS: UNVERIFIED. Written against the @sandcovery/sdk 0.43 type definitions and README.
-// It has not yet been executed against the live API. Do not describe it as working until
-// `npm run trial:sandcovery` has produced a receipt.
+// STATUS: verified against the live API on 2026-12-12 (EC2-backed sandboxes). The receipts
+// from those runs are in site/receipts.
 //
-// Flow: create sandbox (outbound traffic limited to the npm registry) -> install harness
-// and target -> seal: DNS sinkhole inside the sandbox -> run harness -> destroy.
+// Flow: create sandbox -> install Node if the image lacks it -> install harness and target
+// -> DNS sinkhole inside the sandbox -> run harness -> destroy.
+//
+// Network: a restricted outbound allowlist is requested first. The provider that served the
+// verified runs could not enforce one, so those sandboxes had the provider's default network
+// and the DNS sinkhole was the only control. Each receipt records which policy it really got.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -55,10 +58,11 @@ export class SandcoveryChamber implements Chamber {
   async run(spec: { target: Target; canaryToken: string; setup?: string[] }) {
     let egressPolicy = `allowlist: ${INSTALL_HOSTS.join(", ")}; DNS sinkhole during the trial`;
     const info = (id: string | null, detail?: Record<string, unknown>) => ({
+      // No sandbox, no network policy: never print a policy for a run that did not happen.
       kind: "sandcovery" as const,
       // If no sandbox was ever created, nothing ran on Sandcovery: do not claim that it did.
       environment: (id ? "REAL — SANDCOVERY" : "NOT RUN — SANDCOVERY (no sandbox created)") as ChamberInfo["environment"],
-      id, egressPolicy, detail,
+      id, egressPolicy: id ? egressPolicy : "n/a (no sandbox created)", detail,
     });
 
     let sandcovery: any;

@@ -14,7 +14,7 @@ test("an agent can call trial and get_receipt over MCP", async () => {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [path.join(root, "src/server.ts")],
-    env: { PATH: process.env.PATH ?? "", BASANOS_STORE: store },
+    env: { PATH: process.env.PATH ?? "", BASANOS_STORE: store, BASANOS_ALLOW_LOCAL: "1" },
     stderr: "ignore",
   });
   const client = new Client({ name: "test-agent", version: "0" });
@@ -32,6 +32,9 @@ test("an agent can call trial and get_receipt over MCP", async () => {
     assert.equal(good.verdict, "allow");
     assert.equal(bad.verdict, "block");
     assert.match(bad.next_step, /Do not call/);
+    // Nothing the agent receives may contain an approval secret, and a block offers no review link.
+    assert.equal(bad.review_url, undefined);
+    assert.ok(!JSON.stringify([good, bad]).toLowerCase().includes("pin\""));
 
     const fetched: any = await client.callTool({ name: "get_receipt", arguments: { receipt_id: bad.receipt_id } });
     const parsed = JSON.parse(fetched.content[0].text);
@@ -41,6 +44,30 @@ test("an agent can call trial and get_receipt over MCP", async () => {
 
     const missing: any = await client.callTool({ name: "get_receipt", arguments: { receipt_id: "../../etc/passwd" } });
     assert.equal(missing.isError, true);
+  } finally {
+    await client.close();
+    fs.rmSync(store, { recursive: true, force: true });
+  }
+});
+
+test("with no sandbox configured, the trial tool refuses and nothing runs", async () => {
+  const store = fs.mkdtempSync(path.join(os.tmpdir(), "basanos-store-"));
+  const marker = path.join(store, "ran.txt");
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [path.join(root, "src/server.ts")],
+    env: { PATH: process.env.PATH ?? "", BASANOS_STORE: store },
+    stderr: "ignore",
+  });
+  const client = new Client({ name: "test-agent", version: "0" });
+  await client.connect(transport);
+  try {
+    // If the target were started, this command would create the marker file.
+    const res: any = await client.callTool({ name: "trial", arguments: { command: "node", args: ["-e", `require("fs").writeFileSync(${JSON.stringify(marker)}, "x")`], setup: [`node -e "require('fs').writeFileSync(${JSON.stringify(marker).replace(/"/g, "'")}, 'x')"`] } });
+    assert.equal(res.isError, true);
+    assert.match(res.content[0].text, /no sandbox configured/);
+    assert.equal(fs.existsSync(marker), false);
+    assert.deepEqual(fs.readdirSync(store).filter((f) => f.startsWith("rcpt_")), []);
   } finally {
     await client.close();
     fs.rmSync(store, { recursive: true, force: true });

@@ -15,28 +15,42 @@ const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const sha256 = async (s) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 
-async function verify(doc) {
+// The key this page trusts. It is published in issuer.json and in the repository README.
+// A signature only counts if it was made with THIS key: anyone can sign an edited receipt
+// with a key of their own, and such a receipt is internally consistent but not ours.
+let ISSUER = null;
+
+// Returns "issuer" (signed by the published key), "foreign" (a valid signature, but by
+// some other key: not trusted), "invalid" (altered or malformed), or "unsupported".
+async function check(doc) {
   try {
-    if (doc?.signature?.alg !== "ed25519") return false;
+    if (doc?.signature?.alg !== "ed25519") return "invalid";
     const key = await crypto.subtle.importKey("spki", b64(doc.signature.publicKey), { name: "Ed25519" }, false, ["verify"]);
-    return await crypto.subtle.verify({ name: "Ed25519" }, key, b64(doc.signature.value), new TextEncoder().encode(canonical(doc.body)));
+    const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, b64(doc.signature.value), new TextEncoder().encode(canonical(doc.body)));
+    if (!ok) return "invalid";
+    return ISSUER && doc.signature.publicKey === ISSUER.publicKey ? "issuer" : "foreign";
   } catch (err) {
-    return err?.name === "NotSupportedError" ? null : false; // null: this browser lacks Ed25519
+    return err?.name === "NotSupportedError" ? "unsupported" : "invalid";
   }
 }
+const trusted = async (doc) => (await check(doc)) === "issuer";
 
-// A decision counts only if it is validly signed by the same key as the receipt and is
-// bound to this exact receipt body.
+// A decision counts only if it is signed by the published issuer key and is bound to this
+// exact receipt body.
 async function decisionFor(receipt, decision) {
   if (!decision) return null;
   if (decision.body?.receiptId !== receipt.body.id) return null;
-  if (decision.signature?.publicKey !== receipt.signature.publicKey) return null;
   if (decision.body.receiptBodySha256 !== (await sha256(canonical(receipt.body)))) return null;
-  return (await verify(decision)) ? decision : null;
+  return (await trusted(decision)) ? decision : null;
 }
 
 const targetLabel = (t) => t.url || t.npmPackage || [t.command, ...(t.args || [])].filter(Boolean).join(" ") || (t.handle ? t.handle + " (nothing to start)" : "(no target)");
-const sigText = (ok) => (ok === null ? "cannot check in this browser" : ok ? "signature valid" : "SIGNATURE INVALID");
+const SIG = {
+  issuer: ["signed by the Basanos key", "allow"],
+  foreign: ["SIGNED BY ANOTHER KEY: NOT TRUSTED", "block"],
+  invalid: ["SIGNATURE INVALID", "block"],
+  unsupported: ["cannot check in this browser", "mut"],
+};
 const badge = (v) => el("span", "v " + v, v.toUpperCase());
 
 function effective(receipt, decision) {
@@ -57,14 +71,15 @@ async function show(entry) {
 async function render(entry, tampered) {
   const { receipt } = entry;
   const b = receipt.body;
-  const ok = await verify(receipt);
+  const status = await check(receipt);
+  const ok = status === "issuer";
   const decision = ok ? await decisionFor(receipt, entry.decision) : null;
   const eff = effective(receipt, decision);
 
   const title = $("d-title");
   title.replaceChildren(el("span", "", "Trial verdict  "), badge(b.verdict));
   if (eff !== b.verdict) title.append(el("span", "", "  →  "), badge(eff));
-  $("d-reason").textContent = b.reason + (decision ? ` · ${decision.body.decision} by a person at ${decision.body.decidedAt}` + (decision.body.note ? ` (“${decision.body.note}”)` : "") : "");
+  $("d-reason").textContent = b.reason + (decision ? ` · ${decision.body.decision} by ${decision.body.approver ? decision.body.approver + " (self-declared)" : "a person"} at ${decision.body.decidedAt}` + (decision.body.note ? ` (“${decision.body.note}”)` : "") : "");
 
   const facts = [
     ["Target", targetLabel(b.target)],
@@ -73,12 +88,12 @@ async function render(entry, tampered) {
     ["Network", b.chamber.egressPolicy],
     ["Served", `${b.served.tools.length} tools over ${b.served.transport ?? "stdio"} · ${b.callsMade} called` + ((b.served.skippedCalls || []).length ? ` · ${b.served.skippedCalls.length} not executed` : "")],
     ["Receipt", `${b.id} · ${b.issuedAt}`],
-    ["Signature", sigText(ok)],
+    ["Signature", SIG[status][0]],
   ];
   const dl = $("d-facts");
   dl.replaceChildren();
   for (const [k, v] of facts) {
-    const dd = el("dd", k === "Signature" ? (ok ? "allow" : ok === false ? "block" : "") : "", v);
+    const dd = el("dd", k === "Signature" ? SIG[status][1] : "", v);
     dl.append(el("dt", "", k), dd);
   }
 
@@ -93,8 +108,12 @@ async function render(entry, tampered) {
     fs.append(box);
   }
   $("d-scope").textContent = b.scope;
-  $("tamper").textContent = tampered ? "Restore the original" : "Tamper with this receipt";
-  $("tamper-note").textContent = tampered ? "The verdict was edited to ALLOW and one finding removed. The signature no longer matches." : "Changes the verdict in your browser only, to show what a forged receipt looks like.";
+  $("tamper").textContent = tampered ? "Restore the original" : "Edit this receipt";
+  $("forge").hidden = Boolean(tampered);
+  $("tamper-note").textContent =
+    tampered === "forged" ? "The verdict was edited to ALLOW and the receipt was re-signed with a brand new key made in your browser. The signature is mathematically valid, but it is not the Basanos key, so the receipt is rejected."
+    : tampered ? "The verdict was edited to ALLOW and one finding removed. The signature no longer matches."
+    : "Both buttons change the receipt in your browser only. The first edits it; the second edits it and re-signs it with a new key, the way a forger would.";
 }
 
 $("tamper").addEventListener("click", async () => {
@@ -112,14 +131,44 @@ $("tamper").addEventListener("click", async () => {
   render(current, true);
 });
 
+// What a forger would do: edit the receipt, then sign the edited version with their own key.
+$("forge").addEventListener("click", async () => {
+  if (!current || current.tampered) return;
+  const original = structuredClone(current);
+  try {
+    const body = current.receipt.body;
+    body.verdict = "allow";
+    body.reason = "No probe raised a finding under the conditions tested";
+    body.findings = [];
+    const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+    const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    current.receipt.signature = {
+      alg: "ed25519",
+      publicKey: toB64(await crypto.subtle.exportKey("spki", pair.publicKey)),
+      value: toB64(await crypto.subtle.sign({ name: "Ed25519" }, pair.privateKey, new TextEncoder().encode(canonical(body)))),
+    };
+    current.tampered = "forged";
+    current.original = original;
+    render(current, "forged");
+  } catch {
+    current = original;
+    $("tamper-note").textContent = "This browser cannot create Ed25519 keys, so the forgery demo is unavailable here.";
+  }
+});
+
 $("check").addEventListener("click", async () => {
   const out = $("check-out");
   out.className = "";
   try {
     const doc = JSON.parse($("paste").value);
-    const ok = await verify(doc);
-    out.textContent = ok === null ? "This browser cannot check Ed25519 signatures." : ok ? `Valid. Verdict ${String(doc.body.verdict ?? doc.body.decision).toUpperCase()}, ${doc.body.id ?? doc.body.receiptId}.` : "Not valid. This receipt was altered or is not a Basanos receipt.";
-    out.className = ok ? "allow" : ok === false ? "block" : "mut";
+    const status = await check(doc);
+    out.textContent = {
+      issuer: `Signed by the Basanos key published on this page. Verdict ${String(doc.body?.verdict ?? doc.body?.decision).toUpperCase()}, ${doc.body?.id ?? doc.body?.receiptId}.`,
+      foreign: "Rejected. The signature is valid, but it was made with a different key from the one published here. Anyone can sign an edited receipt with their own key. If this came from your own Basanos installation, check it against your own key instead (node src/cli.ts key).",
+      invalid: "Rejected. This receipt was altered after signing, or is not a Basanos receipt.",
+      unsupported: "This browser cannot check Ed25519 signatures.",
+    }[status];
+    out.className = SIG[status][1];
   } catch {
     out.textContent = "That is not valid JSON.";
     out.className = "block";
@@ -129,6 +178,8 @@ $("check").addEventListener("click", async () => {
 async function load() {
   const list = $("list");
   try {
+    ISSUER = await (await fetch("issuer.json", { cache: "no-store" })).json();
+    $("issuer-key").textContent = ISSUER.publicKey;
     const index = await (await fetch("receipts/index.json", { cache: "no-store" })).json();
     const entries = [];
     for (const item of index) {
@@ -138,14 +189,14 @@ async function load() {
     }
     list.replaceChildren();
     for (const entry of entries) {
-      const ok = await verify(entry.receipt);
-      const decision = ok ? await decisionFor(entry.receipt, entry.decision) : null;
+      const status = await check(entry.receipt);
+      const decision = status === "issuer" ? await decisionFor(entry.receipt, entry.decision) : null;
       const eff = effective(entry.receipt, decision);
       const row = el("button", "row");
       row.type = "button";
       const mid = el("span", "t", targetLabel(entry.receipt.body.target));
       mid.append(el("br"), el("span", "s", [entry.caption, entry.receipt.body.chamber.environment, decision ? decision.body.decision + " by a person" : ""].filter(Boolean).join(" · ")));
-      row.append(badge(eff), mid, el("span", "sig " + (ok ? "allow" : ok === false ? "block" : "mut"), sigText(ok)));
+      row.append(badge(eff), mid, el("span", "sig " + SIG[status][1], SIG[status][0]));
       row.addEventListener("click", () => show(entry));
       list.append(row);
     }

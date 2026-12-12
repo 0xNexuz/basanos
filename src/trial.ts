@@ -3,6 +3,7 @@
 
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { failed } from "./chamber/parse.ts";
 import { runProbes } from "./probes.ts";
@@ -21,7 +22,17 @@ export type TrialInput = {
   setup?: string[];
 };
 
-export const storeDir = () => process.env.BASANOS_STORE ?? path.join(process.cwd(), ".basanos", "receipts");
+/**
+ * Where receipts, decisions and the signing key live. BASANOS_STORE wins; otherwise a
+ * .basanos folder in the current directory if there is one; otherwise the home directory,
+ * so the MCP server (started by an agent app from any directory) and `serve` (started by
+ * the operator) find the same store.
+ */
+export const storeDir = () => {
+  if (process.env.BASANOS_STORE) return process.env.BASANOS_STORE;
+  const here = path.join(process.cwd(), ".basanos");
+  return path.join(fs.existsSync(here) ? here : path.join(os.homedir(), ".basanos"), "receipts");
+};
 
 export async function runTrial(input: TrialInput, deps: { chamber: Chamber; signer?: Signer; lookup?: (handle: string) => Promise<Declared> }): Promise<Receipt> {
   const signer = deps.signer ?? loadSigner();

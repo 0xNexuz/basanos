@@ -18,8 +18,9 @@ const rest = split === -1 ? [] : argv.slice(split + 1);
 const flag = (name: string) => { const i = flags.indexOf(`--${name}`); return i === -1 ? undefined : flags[i + 1]; };
 
 const npmPackage = flag("npm");
-if (!rest.length && !npmPackage && !flag("handle")) {
-  console.error('usage: node src/cli.ts [--chamber local|sandcovery] [--handle <handle>] [--npm <package>] [--setup "<cmd>"] [-- <command> [args...]]');
+const url = flag("url");
+if (!rest.length && !npmPackage && !url && !flag("handle")) {
+  console.error('usage: node src/cli.ts [--chamber local|sandcovery] [--handle <handle>] [--npm <package>] [--url <https endpoint>] [--setup "<cmd>"] [-- <command> [args...]]');
   process.exit(2);
 }
 
@@ -35,7 +36,7 @@ if (kind === "sandcovery") {
 // The target runs with the chamber as its working directory, so local file arguments must be absolute.
 const abs = (a: string) => (kind === "local" && !a.startsWith("-") && fs.existsSync(a) ? path.resolve(a) : a);
 const setup = flag("setup");
-const receipt = await runTrial({ target: { command: rest[0], args: rest.slice(1).map(abs), npmPackage }, handle: flag("handle"), setup: setup ? [setup] : undefined }, { chamber });
+const receipt = await runTrial({ target: { command: rest[0], args: rest.slice(1).map(abs), npmPackage, url }, handle: flag("handle"), setup: setup ? [setup] : undefined }, { chamber });
 const file = saveReceipt(receipt);
 const { body } = receipt;
 

@@ -20,7 +20,7 @@ export class LocalChamber implements Chamber {
 
   async run(spec: { target: Target; canaryToken: string }) {
     const chamber = { kind: "local" as const, environment: "REAL — LOCAL (no isolation)" as const, id: null, egressPolicy: "none (proxy sink only)" };
-    if (spec.target.npmPackage || !spec.target.command) {
+    if (spec.target.npmPackage || (!spec.target.command && !spec.target.url)) {
       // Installing an unknown package on the host is exactly what Basanos exists to prevent.
       return { observations: failed("the local chamber has no isolation and will not install a package; use the sandcovery chamber"), chamber };
     }

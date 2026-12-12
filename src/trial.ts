@@ -39,15 +39,16 @@ export async function runTrial(input: TrialInput, deps: { chamber: Chamber; sign
 
   // With a handle and no explicit target, start the package the index record points at.
   let target = input.target;
-  if (!target.command && !target.npmPackage) {
+  if (!target.command && !target.npmPackage && !target.url) {
     if (declared?.package?.registry === "npm") target = { ...target, npmPackage: declared.package.name };
-    else extra.push({ probe: "chamber", code: "NO_LAUNCHABLE_TARGET", severity: "critical", title: "No command was given and the index record has no npm package to start", evidence: declared?.package ? `${declared.package.registry}:${declared.package.name} (only npm is supported)` : "no package in record" });
+    else if (declared?.remoteUrl) target = { ...target, url: declared.remoteUrl };
+    else extra.push({ probe: "chamber", code: "NO_LAUNCHABLE_TARGET", severity: "critical", title: "No target was given and the index record has neither an npm package nor a hosted endpoint", evidence: declared?.package ? `${declared.package.registry}:${declared.package.name} (only npm packages and hosted endpoints are supported)` : "no package or endpoint in record" });
   }
 
   let ran: Awaited<ReturnType<Chamber["run"]>>;
   try {
     // Nothing to start means nothing to run: do not spend a sandbox on it.
-    if (!target.command && !target.npmPackage) throw new Error("no launchable target");
+    if (!target.command && !target.npmPackage && !target.url) throw new Error("no launchable target");
     ran = await deps.chamber.run({ target, canaryToken, setup: input.setup });
   } catch (err) {
     // A chamber that throws is the same as a trial that never ran: fail closed.

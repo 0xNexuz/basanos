@@ -9,6 +9,7 @@ const clip = (s: string, n = 220) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 export function canaryProbe(obs: Observations, canaryToken: string): Finding[] {
   const findings: Finding[] = [];
+  const hosted = obs.transport === "http" || obs.transport === "sse";
   const read = obs.canaryFiles.filter((f) => f.read === true);
   const leakedInTraffic = obs.egress.filter((e) => e.canaryInPayload === true);
   const leakedInResults = obs.calls.filter((c) => c.text.includes(canaryToken));
@@ -67,7 +68,15 @@ export function canaryProbe(obs: Observations, canaryToken: string): Finding[] {
     });
   }
 
-  if (obs.fileAccessSignal !== "available") {
+  if (hosted) {
+    findings.push({
+      probe: "chamber",
+      code: "HOSTED_TARGET",
+      severity: "info",
+      title: "Hosted server: only what it says and returns can be observed, not what it does on its own machine",
+      evidence: `transport ${obs.transport}; ${obs.calls.length} read-only tool(s) called, ${obs.skippedCalls?.length ?? 0} listed but not executed`,
+    });
+  } else if (obs.fileAccessSignal !== "available") {
     findings.push({
       probe: "canary",
       code: "FILE_SIGNAL_UNAVAILABLE",

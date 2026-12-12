@@ -110,7 +110,7 @@ export class SandcoveryChamber implements Chamber {
           args.push(arg);
         }
       }
-      let target = { command: spec.target.command ?? "node", args };
+      let target: Target = spec.target.url ? { url: spec.target.url } : { command: spec.target.command ?? "node", args };
 
       // An npm package is installed inside the sandbox and started from its declared bin.
       // Install scripts are disabled: they would run before the trial is being observed.

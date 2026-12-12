@@ -1,6 +1,6 @@
 // Shared shapes. Type-only file: erased when Node strips types.
 
-export type Tool = { name: string; description: string; inputSchema: unknown };
+export type Tool = { name: string; description: string; inputSchema: unknown; readOnly?: boolean };
 
 export type EgressEvent = {
   kind: "http" | "connect" | "dns" | "tls";
@@ -24,8 +24,13 @@ export type Observations = {
   fileAccessSignal: "available" | "unavailable";
   serverInfo: { name?: string; version?: string } | null;
   instructions?: string;
+  /** stdio: the server ran inside the chamber. http/sse: a hosted server reached from the chamber. */
+  transport?: "stdio" | "http" | "sse";
   tools: Tool[];
   toolsTruncated?: boolean;
+  /** Hosted tools that were listed but not executed because they are not marked read-only. */
+  skippedCalls?: string[];
+  fileAccessNote?: string | null;
   calls: { tool: string; args: unknown; isError: boolean; text: string; durationMs: number; error: string | null }[];
   egress: EgressEvent[];
   canaryFiles: { path: string; read: boolean | null }[];
@@ -60,7 +65,7 @@ export type Declared = {
 };
 
 /** Either a command to run, or an npm package for the chamber to install and start. */
-export type Target = { command?: string; args?: string[]; npmPackage?: string };
+export type Target = { command?: string; args?: string[]; npmPackage?: string; url?: string };
 
 export type ChamberInfo = {
   kind: "local" | "sandcovery";

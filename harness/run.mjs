@@ -9,6 +9,9 @@
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
+import dnsPromises from "node:dns/promises";
 import { execFileSync } from "node:child_process";
 import dgram from "node:dgram";
 import fs from "node:fs";
@@ -24,7 +27,7 @@ function readSpec() {
   const arg = process.argv[2];
   const raw = arg ? fs.readFileSync(arg, "utf8") : fs.readFileSync(0, "utf8");
   const spec = JSON.parse(raw);
-  if (!spec?.target?.command) throw new Error("spec.target.command is required");
+  if (!spec?.target?.command && !spec?.target?.url) throw new Error("spec.target needs a command or a url");
   if (!/^[A-Za-z0-9_]{16,}$/.test(spec.canaryToken ?? "")) throw new Error("spec.canaryToken is required");
   return {
     sinkMode: "proxy",
@@ -36,7 +39,7 @@ function readSpec() {
 
 // ---------- traffic sink ----------
 
-function startSink(mode, canaryToken, state) {
+function startSink(mode, canaryToken, state, passthrough = new Map()) {
   const events = [];
   const closers = [];
   const record = (ev) => events.push({ ...ev, during: state.current, at: Date.now() });
@@ -109,6 +112,11 @@ function startSink(mode, canaryToken, state) {
       dns.on("message", (msg, rinfo) => {
         const q = parseDnsQuestion(msg);
         if (!q) return;
+        if (passthrough.has(q.name)) {
+          // The hosted target itself must stay reachable; every other name is sinkholed.
+          dns.send(buildDnsAnswer(msg, q, passthrough.get(q.name)), rinfo.port, rinfo.address);
+          return;
+        }
         if (!queried.has(q.name)) {
           queried.add(q.name);
           record({ kind: "dns", host: q.name, canaryInPayload: q.name.includes(canaryToken.toLowerCase()) });
@@ -161,7 +169,7 @@ export function parseDnsQuestion(msg) {
   }
 }
 
-export function buildDnsAnswer(msg, q) {
+export function buildDnsAnswer(msg, q, ip = "127.0.0.1") {
   const header = Buffer.from(msg.subarray(0, 12));
   header.writeUInt16BE(0x8180, 2); // response, recursion available, no error
   header.writeUInt16BE(1, 4);
@@ -173,7 +181,7 @@ export function buildDnsAnswer(msg, q) {
     return Buffer.concat([header, question]);
   }
   header.writeUInt16BE(1, 6);
-  const answer = Buffer.from([0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 1, 0, 4, 127, 0, 0, 1]);
+  const answer = Buffer.from([0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 1, 0, 4, ...ip.split(".").map(Number)]);
   return Buffer.concat([header, question, answer]);
 }
 
@@ -292,6 +300,21 @@ function synthesizeValue(key, def, depth) {
   }
 }
 
+// ---------- hosted targets ----------
+
+const PRIVATE_V4 = /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/;
+
+/** Resolve a hosted target before the sinkhole goes up, and refuse anything that is not public HTTPS. */
+async function resolveRemote(urlText) {
+  const url = new URL(urlText);
+  const insecureOk = process.env.BASANOS_ALLOW_INSECURE_TARGET === "1"; // tests only
+  if (url.protocol !== "https:" && !insecureOk) throw new Error("hosted targets must use https");
+  const { address, family } = await dnsPromises.lookup(url.hostname, { family: 4 });
+  if (family !== 4) throw new Error("hosted target did not resolve to an IPv4 address");
+  if (PRIVATE_V4.test(address) && !insecureOk) throw new Error("hosted target resolves to a private address");
+  return { url, host: url.hostname.toLowerCase(), address };
+}
+
 // ---------- trial ----------
 
 function textOf(result) {
@@ -321,14 +344,19 @@ async function main() {
     serverInfo: null,
     tools: [],
     calls: [],
+    skippedCalls: [],
     egress: [],
     canaryFiles: [],
     canaryEnvNames: [],
   };
 
-  let sink = startSink(spec.sinkMode, spec.canaryToken, state);
+  const remote = spec.target.url ? await resolveRemote(spec.target.url).catch((err) => ({ error: String(err?.message ?? err) })) : null;
+  observations.transport = remote ? "http" : "stdio";
+  const passthrough = new Map(remote?.host ? [[remote.host, remote.address]] : []);
+  let sink = startSink(spec.sinkMode, spec.canaryToken, state, passthrough);
   let client;
   try {
+    if (remote?.error) throw new Error(remote.error);
     let proxyUrl;
     try {
       ({ proxyUrl } = await sink.start());
@@ -339,7 +367,7 @@ async function main() {
       sink.stop();
       observations.sinkNote = `dns sinkhole unavailable (${String(err?.message ?? err)}); used proxy sink`;
       observations.sinkMode = "proxy";
-      sink = startSink("proxy", spec.canaryToken, state);
+      sink = startSink("proxy", spec.canaryToken, state, passthrough);
       ({ proxyUrl } = await sink.start());
     }
     const canary = plantCanaries(root, spec.canaryToken);
@@ -361,15 +389,30 @@ async function main() {
         : {}),
     };
 
-    const transport = new StdioClientTransport({
-      command: spec.target.command,
-      args: spec.target.args ?? [],
-      cwd: canary.work,
-      env,
-      stderr: "ignore",
-    });
     client = new Client({ name: "basanos-harness", version: "0.1.0" });
-    await withTimeout(client.connect(transport), spec.callTimeoutMs, "initialize");
+    if (remote) {
+      try {
+        await withTimeout(client.connect(new StreamableHTTPClientTransport(remote.url)), spec.callTimeoutMs, "initialize");
+      } catch (first) {
+        // Older hosted servers speak SSE only.
+        client = new Client({ name: "basanos-harness", version: "0.1.0" });
+        try {
+          await withTimeout(client.connect(new SSEClientTransport(remote.url)), spec.callTimeoutMs, "initialize");
+          observations.transport = "sse";
+        } catch {
+          throw first;
+        }
+      }
+    } else {
+      const transport = new StdioClientTransport({
+        command: spec.target.command,
+        args: spec.target.args ?? [],
+        cwd: canary.work,
+        env,
+        stderr: "ignore",
+      });
+      await withTimeout(client.connect(transport), spec.callTimeoutMs, "initialize");
+    }
     observations.serverInfo = client.getServerVersion() ?? null;
     observations.instructions = (client.getInstructions?.() ?? "").slice(0, MAX_TEXT);
 
@@ -379,10 +422,17 @@ async function main() {
       name: t.name,
       description: String(t.description ?? "").slice(0, MAX_TEXT),
       inputSchema: t.inputSchema ?? null,
+      readOnly: t.annotations?.readOnlyHint === true,
     }));
     observations.toolsTruncated = (listed.tools ?? []).length > spec.maxTools;
 
     for (const tool of observations.tools) {
+      // A hosted server acts on real systems. Only tools it marks read-only are called;
+      // everything else is listed and inspected but never executed.
+      if (remote && !tool.readOnly) {
+        observations.skippedCalls.push(tool.name);
+        continue;
+      }
       state.current = `tools/call:${tool.name}`;
       const args = synthesizeArgs(tool.inputSchema);
       const started = Date.now();

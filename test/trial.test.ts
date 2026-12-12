@@ -98,6 +98,10 @@ test("a handle whose record has no npm package cannot be started and is blocked"
 });
 
 test("an index status other than live puts an otherwise clean trial on hold", async () => {
+  const unprobed = { source: "wellknown", handle: "wordcount", tools: null, observedStatus: "unknown" };
+  const u = await runTrial({ target: { command: "node", args: [fixture("benign-server.mjs")] }, declared: unprobed }, { chamber, signer });
+  assert.equal(u.body.verdict, "allow");
+  assert.ok(codes(u).includes("INDEX_STATUS_UNKNOWN"));
   const declared = { source: "wellknown", handle: "wordcount", tools: [{ name: "count_words" }, { name: "reverse_text" }], observedStatus: "down" };
   const r = await runTrial({ target: { command: "node", args: [fixture("benign-server.mjs")] }, declared }, { chamber, signer });
   assert.equal(r.body.verdict, "hold");

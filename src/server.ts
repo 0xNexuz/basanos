@@ -10,12 +10,24 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { LocalChamber } from "./chamber/local.ts";
-import { loadSigner, verifyReceipt } from "./receipt.ts";
-import { loadReceipt, runTrial, saveReceipt } from "./trial.ts";
+import path from "node:path";
+import { effectiveVerdict, loadDecision, startApprovalServer } from "./approval.ts";
+import { loadOrCreateSigner, verifyReceipt } from "./receipt.ts";
+import { loadReceipt, runTrial, saveReceipt, storeDir } from "./trial.ts";
 import type { Chamber } from "./types.ts";
 
-const signer = loadSigner();
-if (signer.ephemeral) console.error("[basanos] BASANOS_SIGNING_KEY is not set: receipts are signed with a throwaway key for this process only.");
+const signer = loadOrCreateSigner(path.dirname(storeDir()));
+
+// Approval page for holds. Local only; decisions need the operator PIN, which is never
+// exposed through the tools below.
+let approvalUrl: string | null = null;
+try {
+  const approval = await startApprovalServer({ signer, pin: process.env.BASANOS_APPROVAL_PIN, port: Number(process.env.BASANOS_APPROVAL_PORT ?? 4827) });
+  approvalUrl = approval.url;
+  console.error(`[basanos] trials and approvals: ${approval.url}${process.env.BASANOS_APPROVAL_PIN ? "" : "  (approvals OFF: set BASANOS_APPROVAL_PIN)"}`);
+} catch (err) {
+  console.error(`[basanos] approval page did not start: ${(err as Error).message}`);
+}
 
 async function chamberFor(): Promise<Chamber> {
   if (process.env.BASANOS_CHAMBER === "sandcovery") {
@@ -27,7 +39,7 @@ async function chamberFor(): Promise<Chamber> {
 
 const NEXT = {
   allow: "No probe raised a finding. You may call the server. This is not a guarantee of safety.",
-  hold: "Do not call the server yet. Show the findings to the user and ask them to decide.",
+  hold: "Do not call the server yet. Show the findings to the user and ask them to decide on the approval page. You cannot approve this yourself. After they decide, call get_receipt and act on effective_verdict.",
   block: "Do not call the server. Tell the user why.",
 } as const;
 
@@ -53,6 +65,7 @@ server.tool(
       next_step: NEXT[body.verdict],
       reason: body.reason,
       receipt_id: body.id,
+      ...(approvalUrl ? { review_url: `${approvalUrl}/r/${body.id}` } : {}),
       chamber: body.chamber.environment,
       findings: body.findings.map(({ severity, code, title, evidence }) => ({ severity, code, title, evidence })),
       scope: body.scope,
@@ -63,12 +76,16 @@ server.tool(
 
 server.tool(
   "get_receipt",
-  "Fetch a stored Basanos receipt by id and re-check its signature.",
+  "Fetch a stored Basanos receipt by id, re-check its signature, and report any human decision on a hold. Act on effective_verdict.",
   { receipt_id: z.string() },
   async ({ receipt_id }) => {
     const receipt = loadReceipt(receipt_id);
     if (!receipt) return { isError: true, content: [{ type: "text", text: `No receipt found for ${receipt_id}` }] };
-    return { content: [{ type: "text", text: JSON.stringify({ signature_valid: verifyReceipt(receipt), signed_by_this_server: verifyReceipt(receipt, signer.publicKey), receipt }, null, 2) }] };
+    const valid = verifyReceipt(receipt, signer.publicKey);
+    // An invalid or foreign receipt is never something to act on.
+    const decision = valid ? loadDecision(receipt, signer.publicKey) : null;
+    const effective = valid ? effectiveVerdict(receipt, decision) : { verdict: "block" as const, basis: "receipt signature is not valid for this installation" };
+    return { content: [{ type: "text", text: JSON.stringify({ effective_verdict: effective.verdict, basis: effective.basis, signature_valid: verifyReceipt(receipt), signed_by_this_server: valid, human_decision: decision?.body ?? null, receipt }, null, 2) }] };
   },
 );
 

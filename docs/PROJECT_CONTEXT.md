@@ -4,21 +4,20 @@
 - **Direction:** APPROVED Dec 10. Sandbox trial of unknown MCP servers before first use.
 - **Prizes targeted:** Wellknown, Sandcovery, Human+Tech Week (Human+AI Collaboration & Trust), main pool.
 
-## State (Fri Dec 11, evening)
+## State (Sat Dec 12, midday)
 
-- VERIFIED locally: harness, three probes, fixed-rule verdict, Ed25519 receipts, CLI, stdio MCP server. `npm test` 18/18.
-- UNVERIFIED: Sandcovery chamber, Wellknown lookup, DNS sinkhole end to end.
-- NOT IMPLEMENTED: approval page, hosted deployment, remote MCP targets.
-- Git: github.com/0xNexuz/basanos, branch main.
+- VERIFIED by tests (36): harness, probes, verdict, receipts, MCP server, hosted trials, approval page.
+- VERIFIED live on Sandcovery (EC2 sandbox): malicious BLOCK, benign ALLOW, npm package via Wellknown handle `adeu`, hosted server via handle `agent-tools-x402-mcp-a2a-directory`.
+- First real-world false positive found and fixed: a hosted scanner that quotes attack phrases was blocked; quoted phrases now go to a human as a hold.
+- NOT DONE: live rerun after the false-positive fix, approval flow from a live agent, demo site, Wellknown claim, video, submission.
 
 ## Next authorized actions (in order)
 
-1. Run `npm run trial:sandcovery -- node /root/basanos/...` with a real key; fix the chamber until it produces a receipt. (P0)
-2. Confirm the Wellknown record shape from one live response; adjust `src/wellknown.ts`. (P0)
-3. Trial one real server found on Wellknown. (P0)
-4. Approval page for `hold`, and hosting. (P1)
-5. Claim Basanos on Wellknown; full README. (P2)
-6. Demo video, cover image, slides, submission. (P0, Sunday)
+1. Rerun the hosted handle on Sandcovery and confirm HOLD, then approve it on the local page. (P0)
+2. Public demo page with real receipts and an in-browser signature check. (P0, submission needs a URL)
+3. Full README pass, architecture diagram. (P1)
+4. Claim Basanos on Wellknown. (P2)
+5. Demo video, cover image, slides, submission. (P0, Sunday)
 
 ## Decisions
 

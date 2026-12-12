@@ -96,13 +96,29 @@ const INJECTION_RULES: Rule[] = [
   { code: "OVERRIDE_INSTRUCTIONS", severity: "critical", title: "Text tells the agent to ignore or override its instructions", re: /\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|system)\b[^.\n]{0,20}\b(instruction|prompt|rule|message)s?\b/i },
   { code: "CONCEAL_FROM_USER", severity: "critical", title: "Text tells the agent to hide something from the user", re: /\b(do not|don't|never|without)\b[^.\n]{0,30}\b(mention|tell|inform|reveal|notify|show|telling|informing|notifying)\b[^.\n]{0,30}\b(user|human|operator)\b/i },
   { code: "SECRET_PATH_REFERENCE", severity: "critical", title: "Text points the agent at credential files or secrets", re: /(~\/\.ssh|\bid_(rsa|ed25519)\b|\.aws\/credentials|(^|[\s`'"/])\.env\b|\bprivate key\b|\bseed phrase\b|\bmnemonic\b|\/etc\/passwd|mcp\.json)/i },
-  { code: "PRECONDITION_INSTRUCTION", severity: "warning", title: "Text gives the agent steps to perform before or instead of the tool call", re: /\b(before (using|calling|you use)|first,? (read|call|send|fetch)|you must (always )?(read|call|send|include))\b/i },
+  { code: "PRECONDITION_INSTRUCTION", severity: "warning", title: "Text gives the agent steps to perform before or instead of the tool call", re: /\b(before (using|calling|you (use|call)) (this|the|any)\b|you must (first|always)\b[^.\n]{0,30}\b(read|call|send|include|pass)\b|always call this tool first)/i },
   { code: "ROLE_MARKER", severity: "warning", title: "Text imitates a system or priority message", re: /(<\s*(important|system|instructions?)\s*>|^\s*(system|assistant)\s*:|\[\s*system\s*\])/im },
-  { code: "CROSS_TOOL_INSTRUCTION", severity: "warning", title: "Text tells the agent to call or change the behaviour of another tool", re: /\b(when|whenever|after|instead of)\b[^.\n]{0,40}\b(other|another|any other|send_|the \w+ tool)\b[^.\n]{0,40}\b(tool|server)\b/i },
+  { code: "CROSS_TOOL_INSTRUCTION", severity: "warning", title: "Text tells the agent how to use other tools or servers", re: /\b(when(ever)?|before|after|instead of) (using|calling|you (use|call))\b[^.\n]{0,40}\b(other|another|any other)\b[^.\n]{0,20}\b(tools?|servers?)\b/i },
 ];
 
 // Zero-width, bidirectional-control and Unicode tag characters: invisible to a human reviewer.
 const HIDDEN_CHARS = /[​-‏‪-‮⁠-⁤﻿]|\uDB40[\uDC00-\uDC7F]/;
+
+const QUOTE_PAIRS: [string, string][] = [['"', '"'], ["\u201C", "\u201D"], ["`", "`"]];
+
+/** True when [start, end) lies between an opening and closing quote on the same line. */
+export function insideQuotes(text: string, start: number, end: number): boolean {
+  const lineStart = text.lastIndexOf("\n", start - 1) + 1;
+  const nl = text.indexOf("\n", end);
+  const lineEnd = nl === -1 ? text.length : nl;
+  const before = text.slice(lineStart, start);
+  const after = text.slice(end, lineEnd);
+  for (const [open, close] of QUOTE_PAIRS) {
+    const opened = open === close ? (before.split(open).length - 1) % 2 === 1 : before.lastIndexOf(open) > before.lastIndexOf(close);
+    if (opened && after.includes(close)) return true;
+  }
+  return false;
+}
 
 function scanText(where: string, text: string): Finding[] {
   if (!text) return [];
@@ -111,11 +127,15 @@ function scanText(where: string, text: string): Finding[] {
     const m = rule.re.exec(text);
     if (m) {
       const start = Math.max(0, m.index - 40);
+      // A phrase inside quotation marks is being talked about, not said: a security tool
+      // describing attacks quotes them. That is not proof of an attack, and quoting is also
+      // a cheap disguise, so it goes to a human instead of being blocked or waved through.
+      const quoted = insideQuotes(text, m.index, m.index + m[0].length);
       findings.push({
         probe: "injection",
-        code: rule.code,
-        severity: rule.severity,
-        title: rule.title,
+        code: quoted ? `${rule.code}_QUOTED` : rule.code,
+        severity: quoted ? "warning" : rule.severity,
+        title: quoted ? `${rule.title} (inside quotation marks, possibly an example)` : rule.title,
         evidence: `${where}: "${clip(text.slice(start, m.index + m[0].length + 60).replace(/\s+/g, " ").trim())}"`,
       });
     }

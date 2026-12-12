@@ -2,6 +2,8 @@
 // that it was not altered after signing.
 
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import type { ChamberInfo, Declared, Finding, Observations, Target, Verdict } from "./types.ts";
 
 export type ReceiptBody = {
@@ -12,14 +14,12 @@ export type ReceiptBody = {
   declared: { source: string; handle: string; toolCount: number | null; toolSource: string | null; observedStatus: string | null; package: string | null } | null;
   chamber: ChamberInfo;
   probes: { canary: true; injection: true; drift: boolean };
-  served: { serverInfo: Observations["serverInfo"]; tools: { name: string; descriptionSha256: string }[] };
+  served: { transport: string; serverInfo: Observations["serverInfo"]; tools: { name: string; descriptionSha256: string }[]; skippedCalls: string[] };
   callsMade: number;
   findings: Finding[];
   verdict: Verdict;
   reason: string;
   scope: string;
-  /** Human decision on a hold. null until someone decides. */
-  approval: null;
   observationsSha256: string;
 };
 
@@ -43,6 +43,22 @@ export function loadSigner(privateKeyPem?: string): Signer & { ephemeral: boolea
   const privateKey = pem ? crypto.createPrivateKey(pem.replace(/\\n/g, "\n")) : crypto.generateKeyPairSync("ed25519").privateKey;
   const publicKey = crypto.createPublicKey(privateKey).export({ type: "spki", format: "der" }).toString("base64");
   return { ephemeral, publicKey, sign: (data) => crypto.sign(null, Buffer.from(data), privateKey).toString("base64") };
+}
+
+/**
+ * A stable signing key for this installation, created on first use and kept in the store
+ * directory. BASANOS_SIGNING_KEY overrides it. Without a stable key, receipts from one run
+ * cannot be tied to the next.
+ */
+export function loadOrCreateSigner(dir: string): Signer {
+  if (process.env.BASANOS_SIGNING_KEY) return loadSigner();
+  const file = path.join(dir, "signing-key.pem");
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(dir, { recursive: true });
+    const { privateKey } = crypto.generateKeyPairSync("ed25519");
+    fs.writeFileSync(file, privateKey.export({ type: "pkcs8", format: "pem" }), { mode: 0o600 });
+  }
+  return loadSigner(fs.readFileSync(file, "utf8"));
 }
 
 export function signReceipt(body: ReceiptBody, signer: Signer): Receipt {
@@ -81,13 +97,12 @@ export function buildBody(input: {
     declared: declared ? { source: declared.source, handle: declared.handle, toolCount: declared.tools?.length ?? null, toolSource: declared.toolSource ?? null, observedStatus: declared.observedStatus, package: declared.package ? `${declared.package.registry}:${declared.package.name}` : null } : null,
     chamber: input.chamber,
     probes: { canary: true, injection: true, drift: Boolean(declared?.tools) },
-    served: { serverInfo: obs.serverInfo, tools: obs.tools.map((t) => ({ name: t.name, descriptionSha256: sha256(t.description) })) },
+    served: { transport: obs.transport ?? "stdio", serverInfo: obs.serverInfo, skippedCalls: obs.skippedCalls ?? [], tools: obs.tools.map((t) => ({ name: t.name, descriptionSha256: sha256(t.description) })) },
     callsMade: obs.calls.length,
     findings: input.findings,
     verdict: input.verdict,
     reason: input.reason,
     scope: input.scope,
-    approval: null,
     observationsSha256: sha256(canonical(obs)),
   };
 }

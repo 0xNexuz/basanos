@@ -21,7 +21,7 @@ export type TrialInput = {
   setup?: string[];
 };
 
-const STORE = process.env.BASANOS_STORE ?? path.join(process.cwd(), ".basanos", "receipts");
+export const storeDir = () => process.env.BASANOS_STORE ?? path.join(process.cwd(), ".basanos", "receipts");
 
 export async function runTrial(input: TrialInput, deps: { chamber: Chamber; signer?: Signer; lookup?: (handle: string) => Promise<Declared> }): Promise<Receipt> {
   const signer = deps.signer ?? loadSigner();
@@ -58,7 +58,10 @@ export async function runTrial(input: TrialInput, deps: { chamber: Chamber; sign
     };
   }
   const { observations, chamber } = ran;
-  if (declared?.observedStatus && declared.observedStatus !== "live") {
+  if (declared?.observedStatus === "unknown") {
+    // The index has never probed it, which is normal for packages that only run locally.
+    extra.push({ probe: "drift", code: "INDEX_STATUS_UNKNOWN", severity: "info", title: "The index has not probed this server, so it has no status for it", evidence: `${declared.source} status: unknown` });
+  } else if (declared?.observedStatus && declared.observedStatus !== "live") {
     extra.push({ probe: "drift", code: "INDEX_STATUS_NOT_LIVE", severity: "warning", title: "The index does not currently report this server as live", evidence: `${declared.source} status: ${declared.observedStatus}` });
   }
   const findings = [...runProbes(observations, canaryToken, declared), ...extra];
@@ -70,8 +73,8 @@ export async function runTrial(input: TrialInput, deps: { chamber: Chamber; sign
 }
 
 export function saveReceipt(receipt: Receipt): string {
-  fs.mkdirSync(STORE, { recursive: true });
-  const file = path.join(STORE, `${receipt.body.id}.json`);
+  fs.mkdirSync(storeDir(), { recursive: true });
+  const file = path.join(storeDir(), `${receipt.body.id}.json`);
   fs.writeFileSync(file, JSON.stringify(receipt, null, 2));
   return file;
 }
@@ -79,8 +82,19 @@ export function saveReceipt(receipt: Receipt): string {
 export function loadReceipt(id: string): Receipt | null {
   if (!/^rcpt_[A-Za-z0-9_-]+$/.test(id)) return null;
   try {
-    return JSON.parse(fs.readFileSync(path.join(STORE, `${id}.json`), "utf8"));
+    return JSON.parse(fs.readFileSync(path.join(storeDir(), `${id}.json`), "utf8"));
   } catch {
     return null;
+  }
+}
+
+export function listReceipts(): Receipt[] {
+  try {
+    return fs.readdirSync(storeDir())
+      .filter((f) => /^rcpt_[A-Za-z0-9_-]+\.json$/.test(f))
+      .map((f) => JSON.parse(fs.readFileSync(path.join(storeDir(), f), "utf8")) as Receipt)
+      .sort((a, b) => b.body.issuedAt.localeCompare(a.body.issuedAt));
+  } catch {
+    return [];
   }
 }

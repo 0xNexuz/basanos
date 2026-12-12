@@ -162,11 +162,6 @@ The demo site trusts one key, published in [`site/issuer.json`](site/issuer.json
 - The injection rules are fixed patterns. They miss reworded attacks and can flag honest text.
 - A valid signature proves a receipt came from the installation holding that key. It does not prove the trial was run honestly.
 
-## More
-
-- [Development notes](docs/DEVELOPMENT.md): code layout, the hosted demo function, rebuilding the site bundles
-- [Submission text](docs/SUBMISSION.md)
-
 ## Licence
 
 MIT

@@ -54,17 +54,24 @@ async function check(doc) {
     const key = await crypto.subtle.importKey("spki", b64(doc.signature.publicKey), { name: "Ed25519" }, false, ["verify"]);
     const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, b64(doc.signature.value), new TextEncoder().encode(canonical(doc.body)));
     if (!ok) return "invalid";
-    return ISSUER && doc.signature.publicKey === ISSUER.publicKey ? "issuer" : "foreign";
+    // Receipts must carry the receipt key; decisions the decision key (when one is published).
+    const isDecision = doc.body?.schema === "basanos.decision/v1";
+    const expected = isDecision && ISSUER?.decisionPublicKey ? ISSUER.decisionPublicKey : ISSUER?.publicKey;
+    return expected && doc.signature.publicKey === expected ? "issuer" : "foreign";
   } catch (err) {
     return err?.name === "NotSupportedError" ? "unsupported" : "invalid";
   }
 }
 
-// A decision counts only if it is signed by the published key and bound to this exact receipt body.
+// A decision counts only if it is bound to this exact receipt body and signed by the
+// published decision key. Decisions have their own key, separate from the receipt key.
+// (Older installations signed both with one key; that is accepted only when the issuer
+// has not published a separate decision key.)
 async function decisionFor(receipt, decision) {
   if (!decision || decision.body?.receiptId !== receipt.body.id) return null;
   if (decision.body.receiptBodySha256 !== (await sha256(canonical(receipt.body)))) return null;
-  return (await check(decision)) === "issuer" ? decision : null;
+  const status = await check(decision);
+  return status === "issuer" ? decision : null;
 }
 
 const SIG = {
@@ -232,6 +239,7 @@ async function initVerify() {
   try {
     await loadIssuer();
     $("issuer-key").textContent = ISSUER.publicKey;
+    if (ISSUER.decisionPublicKey && $("decision-key")) { $("decision-key").textContent = ISSUER.decisionPublicKey; $("decision-key-row").hidden = false; }
   } catch {
     $("issuer-key").textContent = "could not be loaded";
   }
@@ -242,7 +250,7 @@ async function initVerify() {
       const doc = JSON.parse($("paste").value);
       const status = await check(doc);
       out.textContent = {
-        issuer: `Signed by the Basanos key published on this page. Verdict ${String(doc.body?.verdict ?? doc.body?.decision).toUpperCase()}, ${doc.body?.id ?? doc.body?.receiptId}.`,
+        issuer: `Signed by a Basanos key published on this page. Verdict ${String(doc.body?.verdict ?? doc.body?.decision).toUpperCase()}, ${doc.body?.id ?? doc.body?.receiptId}.`,
         foreign: "Rejected. The signature is valid, but it was made with a different key from the one published here. Anyone can sign an edited receipt with their own key. If this came from your own Basanos installation, check it against your own key instead (node src/cli.ts key).",
         invalid: "Rejected. This receipt was altered after signing, or is not a Basanos receipt.",
         unsupported: "This browser cannot check Ed25519 signatures.",
@@ -347,17 +355,19 @@ async function initTry() {
   }
   if (!enabled) { $("live-off").hidden = false; $("run").hidden = true; }
 
-  const steps = ["Creating a sandbox…", "Installing the harness…", "Planting canary secrets…", "Starting the server and calling its tools…", "Reading what it did…", "Signing the receipt…"];
   $("run").addEventListener("click", async () => {
     if (!chosen) return;
     const status = $("run-status");
     $("run").disabled = true;
     $("progress").hidden = false;
     $("live-result").hidden = true;
-    let i = 0;
+    // The server answers once, when the trial is finished, so the page cannot know which
+    // step is running. It shows elapsed time and nothing it does not know.
+    const started = Date.now();
     status.className = "mut";
-    status.textContent = steps[0];
-    const timer = setInterval(() => { i = Math.min(i + 1, steps.length - 1); status.textContent = steps[i]; }, 14000);
+    const tick = () => { status.textContent = `Trial running in a Sandcovery sandbox. ${Math.round((Date.now() - started) / 1000)} seconds so far; it usually takes one to two minutes.`; };
+    tick();
+    const timer = setInterval(tick, 1000);
     try {
       const res = await fetch("/api/trial", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target: chosen }) });
       const data = await res.json();

@@ -32,7 +32,7 @@
   <ol class="steps">
     <li class="reveal"><span class="num">1</span><div><h2>Look it up</h2><p>Basanos reads the server's record on Wellknown: where it is published, whether the index sees it as live, and which tools the index observed.</p></div></li>
     <li class="reveal"><span class="num">2</span><div><h2>Run it somewhere disposable</h2><p>A Sandcovery sandbox is created for this one trial. Fake cloud keys, an SSH key, a wallet file and a <code>.env</code> are planted, and every outside hostname is pointed at a sink that records what is sent. The sandbox is destroyed afterwards.</p></div></li>
-    <li class="reveal"><span class="num">3</span><div><h2>Probe it</h2><p>The tools are called with harmless inputs. For a hosted server only tools marked read-only are called, so a trial never sends an email or spends money.</p></div></li>
+    <li class="reveal"><span class="num">3</span><div><h2>Probe it</h2><p>The tools are called with harmless inputs. For a hosted server only tools the server marks read-only are called, and a tool whose name says it sends, writes or pays is skipped even then. That mark is the server's own claim, so this lowers the risk of a side effect; it cannot rule one out.</p></div></li>
     <li class="reveal"><span class="num">4</span><div><h2>Decide by fixed rule</h2><p>Any critical finding is a <b class="block">block</b>. Any warning is a <b class="hold">hold</b> for a person. A trial that cannot finish is a block. The same observations always give the same verdict.</p></div></li>
     <li class="reveal"><span class="num">5</span><div><h2>Sign the result</h2><p>The receipt records the target, where it ran, what was served and every finding. It is trusted only if it verifies against the installation's published key.</p></div></li>
   </ol>
@@ -50,11 +50,11 @@
 <section class="wrap">
   <h2 class="reveal">When it holds</h2>
   <div class="split">
-    <div class="reveal"><p>A hold means a rule found something it cannot settle. The agent is told to stop and ask.</p><p>You start the review page yourself, in your own terminal, read the evidence and approve or reject with your PIN. The MCP server never has the PIN, so an agent cannot approve its own request.</p><p>Your decision is a second signed document bound to the receipt. It cannot be changed, and a block can never be approved.</p></div>
+    <div class="reveal"><p>A hold means a rule found something it cannot settle. The agent is told to stop and ask.</p><p>You start the review page yourself, in your own terminal, read the evidence and approve or reject with your PIN. Decisions are signed with their own key, which is stored encrypted under that PIN. The MCP server can read only its public half, so it can check a decision but cannot make one.</p><p>Your decision is a second signed document bound to the receipt. It cannot be changed, and a block can never be approved.</p></div>
     <div class="reveal"><pre>agent  → trial(handle)
 basanos → HOLD, review at 127.0.0.1:4827
 you     → read evidence, enter PIN, approve
-agent  → get_receipt → effective verdict ALLOW</pre><p class="mut">The name on a decision is self-declared. The signature proves which installation decided, not who was at the keyboard.</p></div>
+agent  → get_receipt → effective verdict ALLOW</pre><p class="mut">The name on a decision is self-declared. And the limit of all this: an agent that can write files on the same machine could replace Basanos itself. If your agent has that much access, run Basanos somewhere it cannot reach.</p></div>
   </div>
 </section>
 

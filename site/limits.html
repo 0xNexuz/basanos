@@ -34,7 +34,8 @@
     <li class="reveal"><h3>Encrypted payloads are not read</h3><p>For encrypted traffic only the destination is recorded.</p></li>
     <li class="reveal"><h3>Hosted servers are mostly out of view</h3><p>Only their descriptions and the results of read-only tools are observed. What they do on their own machine is invisible.</p></li>
     <li class="reveal"><h3>Install scripts are switched off</h3><p>Packages are installed without running their install scripts, so install-time behaviour is not observed.</p></li>
-    <li class="reveal"><h3>Rules are fixed patterns</h3><p>They miss paraphrased attacks and can flag honest text. Flagged quotations go to a person.</p></li>
+    <li class="reveal"><h3>Rules are fixed patterns</h3><p>They miss paraphrased attacks and can flag honest text. Quoted phrases and lone mentions of a secrets file go to a person instead of being blocked.</p></li>
+    <li class="reveal"><h3>An agent with write access to the machine is out of scope</h3><p>The decision key is locked by your PIN, so reading files is not enough to approve. An agent that can write files could replace the stored keys or Basanos itself.</p></li>
     <li class="reveal"><h3>A signature proves origin, not honesty</h3><p>It shows which installation issued a receipt. It does not prove the trial was run honestly.</p></li>
     <li class="reveal"><h3>One trial is a snapshot</h3><p>A server can change after it passes.</p></li>
   </ul>

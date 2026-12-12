@@ -28,7 +28,7 @@
       <p class="kicker">Trial before trust</p>
       <h1>Test the tool before your agent trusts it.</h1>
       <p class="lede">Basanos runs an unknown MCP server in a throwaway sandbox with planted secrets and returns a signed verdict: <b class="allow">allow</b>, <b class="block">block</b>, or <b class="hold">hold</b>.</p>
-      <p class="lede">A hold is decided by a person, never by the agent. That decision is signed too, and every receipt can be checked against one published key.</p>
+      <p class="lede">A hold goes to a person. Their decision is signed with a key the agent's tools cannot use, and every receipt can be checked against one published key.</p>
       <p class="cta"><a class="btn" href="try.html">Try it yourself</a> <a class="btn ghost" href="trials.html">See the real trials</a></p>
     </div>
     <div class="heroart"><svg class="art" viewBox="0 0 720 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="art-title art-desc">
@@ -147,7 +147,7 @@
     </a>
     <a class="card reveal" href="trials.html">
       <span class="num">02</span><h2>A person decides the unclear cases</h2>
-      <p>When the evidence is not clear, Basanos holds. A person reads it on their own machine and decides with a PIN the agent never has. A block can never be approved.</p>
+      <p>When the evidence is not clear, Basanos holds. A person reads it on their own machine and decides with a PIN. The decision is signed with a key only that PIN unlocks. A block can never be approved.</p>
       <span class="more">See a held trial</span>
     </a>
     <a class="card reveal" href="verify.html">

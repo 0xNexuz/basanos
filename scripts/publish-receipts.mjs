@@ -62,7 +62,14 @@ const index = [...newest.values()]
 fs.writeFileSync(path.join(out, "index.json"), JSON.stringify(index, null, 2));
 const issuerFile = path.join(root, "site", "issuer.json");
 const previous = fs.existsSync(issuerFile) ? JSON.parse(fs.readFileSync(issuerFile, "utf8")) : {};
-fs.writeFileSync(issuerFile, JSON.stringify({ name: previous.name ?? "Basanos demo installation", alg: "ed25519", publicKey: issuerKey }, null, 2) + "\n");
+// Decisions are signed with their own key. Publish its public half so the page can check them.
+let decisionPublicKey;
+try { decisionPublicKey = JSON.parse(fs.readFileSync(path.join(path.dirname(store), "decision-key.json"), "utf8")).publicKey; } catch {}
+const published = index.filter((e) => e.decision).map((e) => JSON.parse(fs.readFileSync(path.join(out, e.decision), "utf8")));
+const stale = decisionPublicKey ? published.filter((d) => d.signature.publicKey !== decisionPublicKey).length : 0;
+fs.writeFileSync(issuerFile, JSON.stringify({ name: previous.name ?? "Basanos demo installation", alg: "ed25519", publicKey: issuerKey, ...(decisionPublicKey ? { decisionPublicKey } : {}) }, null, 2) + "\n");
+if (decisionPublicKey) console.log(`Decision key: ${decisionPublicKey}`);
+if (stale) console.log(`Note: ${stale} published decision(s) were signed before the separate decision key existed and will show as undecided. Approve a fresh hold to replace them.`);
 console.log(`Issuer key: ${issuerKey}`);
 if (skipped) console.log(`Skipped ${skipped} Sandcovery receipt(s) signed by an older throwaway key. Rerun those trials to publish them.`);
 console.log(`Published ${index.length} receipt(s) to site/receipts:`);

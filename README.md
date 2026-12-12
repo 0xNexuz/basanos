@@ -4,10 +4,10 @@
 
 **Trial before trust.** Before your agent calls an MCP server it has never used, Basanos runs that server in a throwaway sandbox with planted canary secrets and returns a signed verdict: `allow`, `block`, or `hold`.
 
-**A hold is decided by a person, not by the agent.** The evidence goes to a local page, the decision needs a PIN the agent never has, and the decision is itself a signed document. Every receipt and every decision can be checked in a browser against one published key.
+**A hold goes to a person.** The evidence goes to a local page, and the decision is signed with a key that only the operator's PIN unlocks, so the agent's tools can check a decision but cannot make one. Every receipt and every decision can be checked in a browser against published keys.
 
 - **Live demo:** https://basanos-one.vercel.app
-  - [Try it](https://basanos-one.vercel.app/try.html): run a live trial in a Sandcovery sandbox, or paste your own MCP tool list and run the rules in your browser
+  - [Try it](https://basanos-one.vercel.app/try.html): paste your own MCP tool list and run the real rules in your browser; when the deployment has its keys, start a live trial in a Sandcovery sandbox
   - [Trials](https://basanos-one.vercel.app/trials.html): real receipts, checked in your browser against the published key, with edit and forge buttons
 - **Built for:** Agent Stack 48 (lablab), Track 02: Tools & Toolkits for AI Agents
 - **Name:** βάσανος, the touchstone used to test whether gold was genuine
@@ -61,18 +61,20 @@ All run on Sandcovery (EC2 sandbox) on 2026-12-12, inside the build window. The 
 | `@adeu/mcp-server@4.2.2` | Wellknown handle `adeu` | **ALLOW** | Installed in the sandbox from the index record; 6 tools served and called, no findings. The index had no tool list for it, so the drift probe had nothing to compare |
 | `agent-tools.cloud/mcp-discovery` | Wellknown handle `agent-tools-x402-mcp-a2a-directory` | **HOLD → ALLOW** | 23 tools matched the index record; 15 read-only tools called, 8 never executed. Held for two reasons: one tool is a security scanner whose description quotes attack phrases, and one read-only call (`ask_services`) failed, so its behaviour was not seen. Approved by a person |
 
+The approval in the last row was made before decisions had their own key and before the form recorded a name, so it carries neither.
+
 What this table does and does not show: the only BLOCK is on our own hostile test server, since neither real target did anything hostile. The drift comparison ran on one of the two Wellknown targets. For the hosted server the canary probe has nothing to observe, because that server runs on its own machine.
 
 The last row started as a false positive: the first version blocked the server for quoting the phrases it detects. A phrase inside quotation marks is now held for a person instead of blocked, because quoting is both an honest way to describe an attack and a cheap way to disguise one.
 
 ## Try it
 
-Needs Node 22.18+ for the local chamber, Node 24.14+ for the Sandcovery chamber.
+**Node versions matter.** The local chamber and the tests run on Node 22.18+. The Sandcovery chamber needs **Node 24.14+**, because Sandcovery's SDK does. On older Node, npm skips that SDK without an error and every `--chamber sandcovery` command fails closed with "Cannot find package '@sandcovery/sdk'".
 
 ```sh
 git clone https://github.com/0xNexuz/basanos && cd basanos
 npm install
-npm test                                              # 43 tests, no account needed
+npm test                                              # 47 tests, no account needed
 node src/cli.ts -- node fixtures/benign-server.mjs    # ALLOW  (local chamber, no isolation)
 node src/cli.ts -- node fixtures/malicious-server.mjs # BLOCK
 ```
@@ -129,8 +131,10 @@ BASANOS_APPROVAL_PIN=<your pin> node src/cli.ts serve    # http://127.0.0.1:4827
 
 A hold means a rule found something it cannot settle. The agent is told to stop and ask. You start the page yourself, in your own terminal, read the evidence, and approve or reject with your PIN.
 
-- The MCP server never has the PIN and never returns it, so an agent cannot approve its own request.
-- The decision records the name you type. That name is self-declared: the signature proves which installation made the decision, not who was at the keyboard.
+- Decisions are signed with their own key, separate from the key that signs receipts. It is stored encrypted under your PIN (`.basanos/decision-key.json`), so reading the file is not enough to sign. The MCP server reads only the public half.
+- A decision signed with the receipt key does not count. Neither does anything when no decision key has been set up.
+- The decision records the name you type. That name is self-declared.
+- **What this does not stop:** an agent that can write files on the same machine can replace the stored public key, or Basanos itself. If your agent has that access, run Basanos on a machine it cannot reach.
 - The page listens on `127.0.0.1` only, refuses other host names and foreign origins, and protects the form with a token.
 - A decision is a second signed document bound to the receipt by id and body hash. It cannot be changed.
 - A block can never be approved.
@@ -169,7 +173,7 @@ fixtures/                honest, hostile, hanging and hosted test servers
 | Trial from a Wellknown handle, hosted server | VERIFIED live |
 | Approval page and signed decisions | VERIFIED live from the command line and by tests |
 | Receipt checking against a pinned key, in the browser | VERIFIED: real receipts pass, edited and re-signed ones are rejected |
-| Hosted trial function on the demo site | VERIFIED against a stand-in sandbox that runs the same create, upload, run and destroy sequence; live status depends on the deployment's keys |
+| Hosted trial function on the demo site | TESTED against a stand-in sandbox only (same create, upload, run and destroy sequence). Not yet shown running on the deployment; it is off unless the deployment has its keys |
 | MCP server (`trial`, `get_receipt`) | VERIFIED by an automated MCP client; not yet exercised inside a desktop agent app |
 | Restricted outbound network in the sandbox | NOT AVAILABLE on the provider that served the trial; each receipt records the policy it actually got |
 | Local chamber | REAL — LOCAL, **no isolation**, for development only |
@@ -183,9 +187,9 @@ fixtures/                honest, hostile, hanging and hosted test servers
 - Encrypted payloads are not read; only the destination is recorded.
 - Reads of environment variables cannot be observed, only their appearance in traffic or results.
 - Only behaviour triggered by the harmless inputs Basanos sends is exercised.
-- For a hosted server, only its descriptions and the results of read-only tools are observed. What it does on its own machine is invisible, and tools not marked read-only are never executed.
+- For a hosted server, only its descriptions and the results of read-only tools are observed. What it does on its own machine is invisible. "Read-only" is the server's own label; Basanos also skips tools whose names say they send, write or pay, but a mislabelled tool with an innocent name would be called.
 - npm packages are installed with install scripts disabled, so install-time behaviour is not observed and packages that need those scripts fail their trial.
-- The injection rules are fixed patterns. They miss paraphrased attacks and can flag honest text.
+- The injection rules are fixed patterns. They miss paraphrased attacks and can flag honest text. Quoted phrases and lone mentions of a secrets file are held for a person, not blocked.
 - The approval PIN protects against an agent approving through the page. It does not protect against an agent that can read your terminal or the place you stored the PIN.
 - A valid signature proves a receipt came from the installation holding that key. It does not prove the trial was run honestly; you are trusting whoever holds the key.
 - One trial is a snapshot. A server can change after it passes.

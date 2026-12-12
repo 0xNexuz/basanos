@@ -4,7 +4,7 @@
 Basanos — trial before trust for MCP servers
 
 ## Short description (one line)
-Tests an unknown MCP server in a Sandcovery sandbox before your agent uses it, and puts the unclear cases in front of a person whose decision is signed and cannot be made by the agent.
+Tests an unknown MCP server in a Sandcovery sandbox before your agent uses it, and puts the unclear cases in front of a person whose decision is signed with a key the agent's tools cannot use.
 
 ## Track
 Track 02: Tools & Toolkits for AI Agents
@@ -22,7 +22,7 @@ Basanos is an MCP server with one job: test another MCP server before your agent
 4. Decides by fixed rule, with no model in the loop: allow, hold for a person, or block. A trial that cannot finish is a block.
 5. Signs the result as an Ed25519 receipt that anyone can check against the installation's published key.
 
-What makes Basanos different is what happens when the evidence is unclear. It does not guess and it does not let the agent decide. A hold goes to a person, who reads the evidence on a page they started themselves and approves or rejects with a PIN the agent never has. That decision is a second signed document bound to the receipt. A block can never be approved.
+What makes Basanos different is what happens when the evidence is unclear. It does not guess and it does not let the agent decide. A hold goes to a person, who reads the evidence on a page they started themselves and approves or rejects with a PIN. Decisions are signed with their own key, stored encrypted under that PIN; the MCP server can read only its public half. The decision is a second signed document bound to the receipt. A block can never be approved.
 
 Every receipt and decision on the demo page is checked in the browser against one published key. Edit a receipt and it fails. Re-sign the edited receipt with your own key, the way a forger would, and it is rejected too; the page has a button that does exactly that.
 
@@ -40,7 +40,7 @@ The only block is on our own hostile test server; neither real target did anythi
 **Sandcovery:** every real trial runs in an ephemeral Sandcovery sandbox that is destroyed afterwards. The harness, the canary secrets and the DNS sinkhole all live inside it. Without it there is nowhere safe to run an untrusted server.
 
 ## Human+Tech Week fit (Human+AI Collaboration & Trust)
-Basanos does not ask people to trust an agent's judgement about a tool, and it does not make the decision for them when the evidence is ambiguous. It gathers evidence, blocks what is clearly hostile, and hands the unclear cases to a person with the evidence in front of them. The person's decision is signed, final, and cannot be made by the agent.
+Basanos does not ask people to trust an agent's judgement about a tool, and it does not make the decision for them when the evidence is ambiguous. It gathers evidence, blocks what is clearly hostile, and hands the unclear cases to a person with the evidence in front of them. The person's decision is signed with a key only their PIN unlocks, and it is final. The stated limit: an agent that can write files on the same machine is outside what this defends.
 
 ## Honest limits
 Allow means no probe raised a finding in one trial, not that a server is safe. A signature proves which installation issued a receipt, not that the trial was run honestly. A server can detect a sandbox, use hard-coded IPs, or act only on inputs the trial did not send. For hosted servers only descriptions and read-only tool results are observed. The full list is in the README.

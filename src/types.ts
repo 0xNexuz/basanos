@@ -19,6 +19,8 @@ export type Observations = {
   ok: boolean;
   error: string | null;
   sinkMode: "proxy" | "dns";
+  /** Set when the requested sink could not start and the harness fell back to another. */
+  sinkNote?: string;
   fileAccessSignal: "available" | "unavailable";
   serverInfo: { name?: string; version?: string } | null;
   instructions?: string;
@@ -56,7 +58,7 @@ export type Target = { command: string; args?: string[] };
 export type ChamberInfo = {
   kind: "local" | "sandcovery";
   /** Honest label for where the trial actually ran. */
-  environment: "REAL — LOCAL (no isolation)" | "REAL — SANDCOVERY";
+  environment: "REAL — LOCAL (no isolation)" | "REAL — SANDCOVERY" | "NOT RUN — SANDCOVERY (no sandbox created)";
   id: string | null;
   egressPolicy: string;
   detail?: Record<string, unknown>;

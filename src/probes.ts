@@ -57,6 +57,16 @@ export function canaryProbe(obs: Observations, canaryToken: string): Finding[] {
     }
   }
 
+  if (obs.sinkNote) {
+    findings.push({
+      probe: "egress",
+      code: "SINK_DEGRADED",
+      severity: "warning",
+      title: "The stronger traffic sink could not start, so only proxy-aware traffic was observed",
+      evidence: clip(obs.sinkNote),
+    });
+  }
+
   if (obs.fileAccessSignal !== "available") {
     findings.push({
       probe: "canary",
@@ -152,7 +162,7 @@ export function driftProbe(obs: Observations, declared: Declared | null): Findin
 
 export function runProbes(obs: Observations, canaryToken: string, declared: Declared | null): Finding[] {
   if (!obs.ok) {
-    return [{ probe: "chamber", code: "TRIAL_INCOMPLETE", severity: "critical", title: "The trial did not complete, so nothing can be vouched for", evidence: clip(obs.error ?? "unknown error") }];
+    return [{ probe: "chamber", code: "TRIAL_INCOMPLETE", severity: "critical", title: "The trial did not complete, so nothing can be vouched for", evidence: clip(obs.error ?? "unknown error", 4000) }];
   }
   const findings = [...canaryProbe(obs, canaryToken), ...injectionProbe(obs), ...driftProbe(obs, declared)];
   if (!obs.tools.length) {

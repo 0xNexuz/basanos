@@ -292,10 +292,22 @@ async function main() {
     canaryEnvNames: [],
   };
 
-  const sink = startSink(spec.sinkMode, spec.canaryToken, state);
+  let sink = startSink(spec.sinkMode, spec.canaryToken, state);
   let client;
   try {
-    const { proxyUrl } = await sink.start();
+    let proxyUrl;
+    try {
+      ({ proxyUrl } = await sink.start());
+    } catch (err) {
+      if (spec.sinkMode !== "dns") throw err;
+      // The DNS sinkhole needs root and free ports 53, 80 and 443. Without them, fall back
+      // to the proxy sink and report the downgrade instead of pretending nothing changed.
+      sink.stop();
+      observations.sinkNote = `dns sinkhole unavailable (${String(err?.message ?? err)}); used proxy sink`;
+      observations.sinkMode = "proxy";
+      sink = startSink("proxy", spec.canaryToken, state);
+      ({ proxyUrl } = await sink.start());
+    }
     const canary = plantCanaries(root, spec.canaryToken);
     observations.fileAccessSignal = canary.fileAccessSignal;
     observations.canaryEnvNames = Object.keys(canary.env);

@@ -47,7 +47,7 @@ Allow means no probe raised a finding in one trial, not that a server is safe. A
 
 ## Links
 - Repository: https://github.com/0xNexuz/basanos
-- Demo: https://basanos-one.vercel.app
+- Demo: https://basanos-one.vercel.app (try it: https://basanos-one.vercel.app/try.html)
 - Video: (add)
 
 ## Tags

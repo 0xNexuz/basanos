@@ -6,7 +6,9 @@
 
 **A hold is decided by a person, not by the agent.** The evidence goes to a local page, the decision needs a PIN the agent never has, and the decision is itself a signed document. Every receipt and every decision can be checked in a browser against one published key.
 
-- **Live demo:** https://basanos-one.vercel.app (real receipts from Sandcovery runs, checked in your browser against the published key; try the forgery button)
+- **Live demo:** https://basanos-one.vercel.app
+  - [Try it](https://basanos-one.vercel.app/try.html): run a live trial in a Sandcovery sandbox, or paste your own MCP tool list and run the rules in your browser
+  - [Trials](https://basanos-one.vercel.app/trials.html): real receipts, checked in your browser against the published key, with edit and forge buttons
 - **Built for:** Agent Stack 48 (lablab), Track 02: Tools & Toolkits for AI Agents
 - **Name:** βάσανος, the touchstone used to test whether gold was genuine
 
@@ -70,7 +72,7 @@ Needs Node 22.18+ for the local chamber, Node 24.14+ for the Sandcovery chamber.
 ```sh
 git clone https://github.com/0xNexuz/basanos && cd basanos
 npm install
-npm test                                              # 38 tests, no account needed
+npm test                                              # 43 tests, no account needed
 node src/cli.ts -- node fixtures/benign-server.mjs    # ALLOW  (local chamber, no isolation)
 node src/cli.ts -- node fixtures/malicious-server.mjs # BLOCK
 ```
@@ -133,6 +135,12 @@ A hold means a rule found something it cannot settle. The agent is told to stop 
 - A decision is a second signed document bound to the receipt by id and body hash. It cannot be changed.
 - A block can never be approved.
 
+### The hosted demo
+
+`site/` is a static site plus one function, `site/api/trial.mjs`, which runs a live trial for visitors. It is deliberately narrow: a visitor picks from a fixed list of targets and cannot name their own, so the endpoint cannot be used to run arbitrary code on the deployment's sandbox budget. It is rate limited (best effort, per server instance) and stays off unless the deployment has `SANDCOVERY_API_KEY` and `BASANOS_SIGNING_KEY` set.
+
+The page's "test your own tool list" box runs `site/probes.js`, which is built from `src/probes.ts` and `src/verdict.ts`, so it is the same code a trial uses. After changing anything under `src/`, `harness/` or `fixtures/`, rebuild with `node scripts/build-hosted.mjs`; a test fails if the built files are stale.
+
 ## Layout
 
 ```
@@ -144,6 +152,7 @@ src/approval.ts          local approval page and signed decisions
 src/wellknown.ts         Wellknown agent-record-v1 lookup
 src/chamber/sandcovery.ts  sandbox lifecycle
 src/chamber/local.ts     development chamber, no isolation
+src/hosted.ts            fixed-target trial service behind the demo site
 src/server.ts            MCP server (stdio)
 src/cli.ts               command line
 site/                    public demo page and published receipts
@@ -160,6 +169,7 @@ fixtures/                honest, hostile, hanging and hosted test servers
 | Trial from a Wellknown handle, hosted server | VERIFIED live |
 | Approval page and signed decisions | VERIFIED live from the command line and by tests |
 | Receipt checking against a pinned key, in the browser | VERIFIED: real receipts pass, edited and re-signed ones are rejected |
+| Hosted trial function on the demo site | VERIFIED against a stand-in sandbox that runs the same create, upload, run and destroy sequence; live status depends on the deployment's keys |
 | MCP server (`trial`, `get_receipt`) | VERIFIED by an automated MCP client; not yet exercised inside a desktop agent app |
 | Restricted outbound network in the sandbox | NOT AVAILABLE on the provider that served the trial; each receipt records the policy it actually got |
 | Local chamber | REAL — LOCAL, **no isolation**, for development only |

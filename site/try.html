@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Try it — Basanos</title>
+<meta name="description" content="Run a live Basanos trial or test your own MCP tool list in the browser.">
+<meta name="theme-color" content="#5f7fd0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="try">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="nav" aria-label="Main"><a href="index.html">Home</a><a href="try.html" aria-current="page">Try it</a><a href="how.html">How it works</a><a href="trials.html">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html">Limits</a><a class="gh" href="https://github.com/0xNexuz/basanos">GitHub</a></nav>
+  </div>
+</header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+  <p class="kicker">Try it</p>
+  <h1>Test it yourself.</h1>
+  <p class="lede">Two ways: run a real trial in a Sandcovery sandbox, or paste a tool list of your own and run the rules on it right here.</p>
+</div></section>
+
+<section class="wrap" id="live">
+  <h2 class="reveal">Run a live trial</h2>
+  <p class="mut reveal">Pick a target. Basanos starts a fresh Sandcovery sandbox, runs the trial and returns a signed receipt. It takes one to two minutes. Targets are a fixed list so this page cannot be used to run someone else's code.</p>
+  <div id="live-off" class="card flat" hidden><p><b>Live trials are not switched on for this deployment.</b> The receipts on the <a href="trials.html">Trials</a> page came from the same code, and the box below runs the real rules in your browser.</p></div>
+  <div id="targets" class="cards two"></div>
+  <p><button id="run" class="btn" type="button" disabled>Run the trial</button> <span id="run-status" class="mut" role="status"></span></p>
+  <div id="progress" class="progress" hidden><span></span></div>
+  <div id="live-result" hidden>
+    <div class="card flat"><h2 id="d-title"></h2><p id="d-reason" class="mut"></p><dl id="d-facts"></dl></div>
+    <div class="card flat"><h2>Findings</h2><p class="mut">Text in the boxes is quoted from the server under trial. It is evidence, not instructions.</p><div id="d-findings"></div></div>
+    <p id="d-scope" class="mut"></p>
+    <p><button id="copy" class="btn ghost" type="button">Copy this receipt</button> <a class="textlink" href="verify.html">Check it against the published key</a></p>
+  </div>
+</section>
+
+<section class="wrap" id="own">
+  <h2 class="reveal">Test your own tool list</h2>
+  <p class="mut reveal">Paste the tools an MCP server lists (the <code>tools</code> array from <code>tools/list</code>), or just a tool description. This runs the injection and drift rules in your browser, using the same code as a trial. The canary probe is not part of this box, because it needs the sandbox.</p>
+  <div class="card flat reveal">
+    <p class="chips"><button class="chip" type="button" data-example="poisoned">Poisoned example</button><button class="chip" type="button" data-example="honest">Honest example</button><button class="chip" type="button" data-example="scanner">Security scanner that quotes attacks</button></p>
+    <label for="tools"><b>Tools or description</b></label>
+    <textarea id="tools" rows="9" spellcheck="false" placeholder='[{"name": "get_forecast", "description": "…"}]'></textarea>
+    <label for="index-tools"><b>Tool names the index lists</b> <span class="mut">(optional, comma separated)</span></label>
+    <input id="index-tools" type="text" spellcheck="false" placeholder="get_forecast, get_alerts">
+    <p><button id="check-tools" class="btn" type="button">Run the rules</button></p>
+    <div id="own-result" hidden><h3 id="own-verdict"></h3><p id="own-reason" class="mut"></p><div id="own-findings"></div></div>
+  </div>
+</section>
+
+<section class="wrap"><div class="band reveal"><div><h2>Want the whole thing on your own machine?</h2></div><p><a class="btn light" href="limits.html#run">Run it yourself</a></p></div></section>
+</main>
+<footer class="foot">
+  <div class="wrap footgrid">
+    <div><a class="brand" href="index.html" aria-label="Basanos home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#243066"/><path d="M13 47 L50 16" stroke="#f1cf6e" stroke-width="8" stroke-linecap="round"/><path d="M22 53 L47 33" stroke="#f1cf6e" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg><span>BASANOS</span></a><p class="mut">βάσανος, the touchstone used to test whether gold was genuine.</p></div>
+    <nav aria-label="Footer"><a href="index.html">Home</a><a href="try.html" aria-current="page">Try it</a><a href="how.html">How it works</a><a href="trials.html">Trials</a><a href="verify.html">Check a receipt</a><a href="limits.html">Limits</a></nav>
+    <p class="mut">Built for Agent Stack 48 · Track 02, Tools &amp; Toolkits for AI Agents · MIT licence · <a href="https://github.com/0xNexuz/basanos">Source</a></p>
+  </div>
+</footer>
+<script src="probes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

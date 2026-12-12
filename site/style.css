@@ -207,3 +207,25 @@ textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(9
   .art-streak{stroke-dashoffset:0}
   .art-seal{opacity:1}
 }
+
+/* try it */
+.cards.two{grid-template-columns:repeat(2,minmax(0,1fr));margin:18px 0}
+.pick{display:block;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:20px 22px;transition:transform .3s var(--ease),border-color .2s,box-shadow .3s var(--ease),background .2s}
+.pick:hover{transform:translateY(-3px);border-color:var(--blue)}
+.pick[aria-pressed=true]{border-color:var(--navy);background:#fffdf6;box-shadow:0 0 0 4px rgba(95,127,208,.22)}
+.pick b{display:block;font-family:var(--serif);font-size:19px;margin-bottom:4px}
+.pick span{color:var(--mut);font-size:15px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.progress{height:8px;border-radius:99px;background:#e7dcc1;overflow:hidden;margin:6px 0 20px}
+.progress span{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--salmon));animation:slide 1.6s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{font:600 14px/1 var(--sans);color:var(--navy);background:transparent;border:1.5px solid var(--navy);border-radius:99px;padding:9px 14px;cursor:pointer;transition:background .2s,color .2s,transform .25s var(--ease)}
+.chip:hover{background:var(--navy);color:var(--paper);transform:translateY(-1px)}
+input[type=text]{width:100%;font:14px var(--mono);background:#fffdf6;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;margin:6px 0 16px;transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(95,127,208,.2)}
+label{display:block;margin-top:4px}
+#tools{margin:6px 0 16px}
+#own-result{border-top:1px solid var(--line);margin-top:10px;padding-top:18px}
+#own-verdict{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){.cards.two{grid-template-columns:1fr}}

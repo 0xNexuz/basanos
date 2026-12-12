@@ -1,0 +1,10 @@
+{
+  "name": "basanos-site",
+  "private": true,
+  "type": "module",
+  "description": "Static demo site plus one function (api/trial.mjs) that runs a live Sandcovery trial.",
+  "engines": { "node": "24.x" },
+  "dependencies": {
+    "@sandcovery/sdk": "^0.43.0"
+  }
+}

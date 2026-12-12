@@ -16,7 +16,21 @@ import { fileURLToPath } from "node:url";
 import type { Chamber, ChamberInfo, Target } from "../types.ts";
 import { failed, parseHarnessOutput } from "./parse.ts";
 
-const HARNESS_SRC = fileURLToPath(new URL("../../harness/run.mjs", import.meta.url));
+// Resolved lazily: a bundled deployment supplies the harness as text instead of a file.
+const harnessFromDisk = () => fs.readFileSync(fileURLToPath(new URL("../../harness/run.mjs", import.meta.url)), "utf8");
+const fileFromDisk = (p: string) => (!p.startsWith("-") && fs.existsSync(p) && fs.statSync(p).isFile() ? fs.readFileSync(p, "utf8") : null);
+
+export type SandcoveryOptions = {
+  slug?: string;
+  ttlSeconds?: number;
+  apiKey?: string;
+  /** Harness source text. Defaults to harness/run.mjs on disk. */
+  harnessSource?: string;
+  /** Returns the text of a local file named as a target argument, or null. Defaults to the filesystem. */
+  readLocal?: (path: string) => string | null;
+  /** A Sandcovery client to use instead of creating one. For tests. */
+  client?: unknown;
+};
 const DIR = "/root/basanos";
 const INSTALL_HOSTS = ["registry.npmjs.org", "nodejs.org"];
 const NODE_VERSION = "v22.12.0";
@@ -50,9 +64,9 @@ function describe(err: unknown): string {
 }
 
 export class SandcoveryChamber implements Chamber {
-  opts: { slug: string; ttlSeconds: number; apiKey?: string };
-  constructor(opts: { slug?: string; ttlSeconds?: number; apiKey?: string } = {}) {
-    this.opts = { slug: opts.slug ?? "sandcovery/2x4:cheapest", ttlSeconds: opts.ttlSeconds ?? 600, apiKey: opts.apiKey };
+  opts: Required<Pick<SandcoveryOptions, "slug" | "ttlSeconds">> & SandcoveryOptions;
+  constructor(opts: SandcoveryOptions = {}) {
+    this.opts = { ...opts, slug: opts.slug ?? "sandcovery/2x4:cheapest", ttlSeconds: opts.ttlSeconds ?? 600 };
   }
 
   async run(spec: { target: Target; canaryToken: string; setup?: string[] }) {
@@ -69,8 +83,12 @@ export class SandcoveryChamber implements Chamber {
     let sandboxId: string | null = null;
     let installed: string | null = null;
     try {
-      const { Sandcovery } = await import("@sandcovery/sdk");
-      sandcovery = new Sandcovery(this.opts.apiKey ? { apiKey: this.opts.apiKey } : undefined);
+      if (this.opts.client) {
+        sandcovery = this.opts.client;
+      } else {
+        const { Sandcovery } = await import("@sandcovery/sdk");
+        sandcovery = new Sandcovery(this.opts.apiKey ? { apiKey: this.opts.apiKey } : undefined);
+      }
       // Preferred: outbound traffic limited to the npm registry. Not every provider can
       // enforce an allowlist, so fall back to the provider default and say so in the receipt.
       const base = { slug: this.opts.slug, ttl_seconds: this.opts.ttlSeconds };
@@ -98,7 +116,7 @@ export class SandcoveryChamber implements Chamber {
 
       await sh(`mkdir -p ${DIR}`);
       const nodeVersion = (await sh(ENSURE_NODE)).trim().split("\n")[0];
-      await sandcovery.sandboxes.writeFile(sandboxId, `${DIR}/run.mjs`, fs.readFileSync(HARNESS_SRC, "utf8"));
+      await sandcovery.sandboxes.writeFile(sandboxId, `${DIR}/run.mjs`, this.opts.harnessSource ?? harnessFromDisk());
       await sandcovery.sandboxes.writeFile(sandboxId, `${DIR}/package.json`, JSON.stringify({ name: "basanos-harness", private: true, type: "module" }));
       await sh(`cd ${DIR} && npm install --no-audit --no-fund @modelcontextprotocol/sdk@1.32.2 zod@3`);
 
@@ -106,9 +124,10 @@ export class SandcoveryChamber implements Chamber {
       await sh(`mkdir -p ${DIR}/target`);
       const args: string[] = [];
       for (const arg of spec.target.args ?? []) {
-        if (!arg.startsWith("-") && fs.existsSync(arg) && fs.statSync(arg).isFile()) {
+        const text = (this.opts.readLocal ?? fileFromDisk)(arg);
+        if (text !== null) {
           const remote = `${DIR}/target/${path.basename(arg)}`;
-          await sandcovery.sandboxes.writeFile(sandboxId, remote, fs.readFileSync(arg, "utf8"));
+          await sandcovery.sandboxes.writeFile(sandboxId, remote, text);
           args.push(remote);
         } else {
           args.push(arg);

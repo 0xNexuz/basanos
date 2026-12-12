@@ -353,7 +353,10 @@ async function initTry() {
   } catch {
     enabled = false;
   }
-  if (!enabled) { $("live-off").hidden = false; $("run").hidden = true; }
+  // The notice exists only for a deployment without keys. When trials are on it is removed
+  // from the page outright, so no stale stylesheet can leave it showing.
+  if (enabled) $("live-off").remove();
+  else { $("live-off").hidden = false; $("run").hidden = true; }
 
   $("run").addEventListener("click", async () => {
     if (!chosen) return;

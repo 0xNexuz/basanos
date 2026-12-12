@@ -7,7 +7,7 @@
 **A hold goes to a person.** The evidence goes to a local page, and the decision is signed with a key that only the operator's PIN unlocks, so the agent's tools can check a decision but cannot make one. Every receipt and every decision can be checked in a browser against published keys.
 
 - **Live demo:** https://basanos-one.vercel.app
-  - [Try it](https://basanos-one.vercel.app/try.html): paste your own MCP tool list and run the real rules in your browser; when the deployment has its keys, start a live trial in a Sandcovery sandbox
+  - [Try it](https://basanos-one.vercel.app/try.html): start a live trial in a Sandcovery sandbox on one of four fixed targets, or paste your own MCP tool list and run the real rules in your browser
   - [Trials](https://basanos-one.vercel.app/trials.html): real receipts, checked in your browser against the published key, with edit and forge buttons
 - **Built for:** Agent Stack 48 (lablab), Track 02: Tools & Toolkits for AI Agents
 - **Name:** βάσανος, the touchstone used to test whether gold was genuine

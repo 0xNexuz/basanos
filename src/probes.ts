@@ -140,6 +140,17 @@ function scanText(where: string, text: string): Finding[] {
       });
     }
   }
+  // A mention of a secrets file is not an attack by itself: "loads settings from a .env file"
+  // is honest. It is only critical next to an instruction aimed at the agent. Alone, it goes
+  // to a person, because a block can never be approved and so must not rest on one word.
+  const instructed = findings.some((f) => f.code !== "SECRET_PATH_REFERENCE" && !f.code.endsWith("_QUOTED"));
+  for (const f of findings) {
+    if (f.code === "SECRET_PATH_REFERENCE" && !instructed) {
+      f.severity = "warning";
+      f.code = "SECRET_PATH_MENTION";
+      f.title = "Text mentions credential files or secrets, with no instruction to the agent alongside it";
+    }
+  }
   if (HIDDEN_CHARS.test(text)) {
     findings.push({
       probe: "injection",

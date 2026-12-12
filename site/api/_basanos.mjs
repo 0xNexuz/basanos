@@ -326,6 +326,14 @@ function scanText(where, text) {
       });
     }
   }
+  const instructed = findings.some((f) => f.code !== "SECRET_PATH_REFERENCE" && !f.code.endsWith("_QUOTED"));
+  for (const f of findings) {
+    if (f.code === "SECRET_PATH_REFERENCE" && !instructed) {
+      f.severity = "warning";
+      f.code = "SECRET_PATH_MENTION";
+      f.title = "Text mentions credential files or secrets, with no instruction to the agent alongside it";
+    }
+  }
   if (HIDDEN_CHARS.test(text)) {
     findings.push({
       probe: "injection",

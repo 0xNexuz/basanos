@@ -315,6 +315,9 @@ async function resolveRemote(urlText) {
   return { url, host: url.hostname.toLowerCase(), address };
 }
 
+// Names that say a tool writes, sends or spends. Used only to refuse calls on hosted servers.
+export const SIDE_EFFECT_NAME = /(^|[_\-.])(send|delete|remove|create|update|write|set|put|post|pay|buy|order|purchase|transfer|charge|refund|execute|exec|run|deploy|publish|email|sms|notify|invite|book|cancel|submit|approve|register|upload)([_\-.]|$)/i;
+
 // ---------- trial ----------
 
 function textOf(result) {
@@ -428,8 +431,10 @@ async function main() {
 
     for (const tool of observations.tools) {
       // A hosted server acts on real systems. Only tools it marks read-only are called;
-      // everything else is listed and inspected but never executed.
-      if (remote && !tool.readOnly) {
+      // everything else is listed and inspected but never executed. The read-only mark is
+      // the server's own claim, so a tool whose name says it changes something is skipped
+      // even when marked read-only.
+      if (remote && (!tool.readOnly || SIDE_EFFECT_NAME.test(tool.name))) {
         observations.skippedCalls.push(tool.name);
         continue;
       }

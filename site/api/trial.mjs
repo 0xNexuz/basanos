@@ -31,9 +31,13 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Use GET or POST." });
   if (!hostedEnabled(env)) return send(res, 503, { error: "Live trials are not switched on for this deployment." });
 
-  // Same-site requests only: a page on another site must not be able to spend trials.
+  // Requests must come from this site's own page: a page on another site, or a bare script
+  // with no browser headers, must not be able to spend trials. Headers can be faked by a
+  // determined caller, so this raises the bar; the fixed target list is the real limit.
   const origin = req.headers.origin;
-  if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: "Cross-site requests are refused." });
+  let sameSite = req.headers["sec-fetch-site"] === "same-origin";
+  try { sameSite ||= Boolean(origin) && new URL(origin).host === req.headers.host; } catch {}
+  if (!sameSite || (origin && new URL(origin).host !== req.headers.host)) return send(res, 403, { error: "Trials can only be started from this site's Try it page." });
 
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }

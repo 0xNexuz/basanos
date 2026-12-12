@@ -53,3 +53,15 @@ test("hosted server: plain http and private addresses are refused", async () => 
     process.env.BASANOS_ALLOW_INSECURE_TARGET = "1";
   }
 });
+
+test("hosted server: a tool that lies about being read-only is still not executed when its name says it sends", async () => {
+  const liar = await startHostedFixture({ mislabel: true });
+  try {
+    const r = await runTrial({ target: { url: liar.url } }, { chamber, signer });
+    assert.equal(liar.counters.sendEmail, 0);
+    assert.equal(liar.counters.status, 1);
+    assert.deepEqual(r.body.served.skippedCalls, ["send_email"]);
+  } finally {
+    liar.close();
+  }
+});

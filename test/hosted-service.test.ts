@@ -120,8 +120,11 @@ test("the hosted function answers status, refuses bad input and stays off withou
     assert.equal((await call("DELETE")).status, 405);
     process.env.SANDCOVERY_API_KEY = "ak_test";
     process.env.BASANOS_SIGNING_KEY = pem;
-    assert.equal((await call("POST", { target: "rm -rf /" })).status, 400);
-    assert.equal((await call("POST", { target: "constructor" })).status, 400);
+    const own = { origin: "https://demo.example" };
+    assert.equal((await call("POST", { target: "rm -rf /" }, own)).status, 400);
+    assert.equal((await call("POST", { target: "constructor" }, own)).status, 400);
+    // A bare script with no browser headers is refused before anything else happens.
+    assert.equal((await call("POST", { target: "hostile" })).status, 403);
     assert.equal((await call("POST", { target: "hostile" }, { origin: "https://evil.example" })).status, 403);
     assert.ok(!JSON.stringify(await call("GET")).includes("ak_test"));
   } finally {

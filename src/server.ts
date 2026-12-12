@@ -4,7 +4,7 @@
 //   get_receipt  fetch a stored receipt and re-check its signature
 //
 // Chamber selection: BASANOS_CHAMBER=sandcovery uses a Sandcovery sandbox.
-// The default is the local chamber, which has no isolation and is for development only.
+// With no sandbox configured the trial tool refuses to run anything.
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -29,12 +29,21 @@ try {
   console.error(`[basanos] approval page did not start: ${(err as Error).message}`);
 }
 
+// An agent asks for a trial precisely because it does not trust the target, so the target
+// must never run on this machine by default. Without a sandbox configured, the tool refuses.
+// BASANOS_ALLOW_LOCAL=1 turns the unisolated local chamber on, for development and tests only.
+class NoChamber extends Error {}
+
 async function chamberFor(): Promise<Chamber> {
   if (process.env.BASANOS_CHAMBER === "sandcovery") {
     const { SandcoveryChamber } = await import("./chamber/sandcovery.ts");
     return new SandcoveryChamber();
   }
-  return new LocalChamber();
+  if (process.env.BASANOS_ALLOW_LOCAL === "1") return new LocalChamber();
+  throw new NoChamber(
+    "Basanos has no sandbox configured, so it will not run an untrusted server. " +
+      "Set BASANOS_CHAMBER=sandcovery and SANDCOVERY_API_KEY in the Basanos server's environment. Nothing was run.",
+  );
 }
 
 const NEXT = {
@@ -57,7 +66,14 @@ server.tool(
     setup: z.array(z.string()).optional().describe("Shell commands to run in the chamber before the trial, for example an npm install"),
   },
   async ({ npm_package, url, command, args, handle, setup }) => {
-    const receipt = await runTrial({ target: { command, args, npmPackage: npm_package, url }, handle, setup }, { chamber: await chamberFor(), signer });
+    let chamber: Chamber;
+    try {
+      chamber = await chamberFor();
+    } catch (err) {
+      if (err instanceof NoChamber) return { isError: true, content: [{ type: "text", text: err.message }] };
+      throw err;
+    }
+    const receipt = await runTrial({ target: { command, args, npmPackage: npm_package, url }, handle, setup }, { chamber, signer });
     saveReceipt(receipt);
     const { body } = receipt;
     const summary = {

@@ -48,6 +48,8 @@ if (kind === "sandcovery") {
   const { SandcoveryChamber } = await import("./chamber/sandcovery.ts");
   chamber = new SandcoveryChamber();
 } else {
+  // A person typed this command, so the local chamber is allowed here, but say what it is.
+  if (!url) console.error("WARNING: local chamber. The target runs on THIS machine with no isolation. Use --chamber sandcovery for anything you do not already trust.");
   chamber = new LocalChamber();
 }
 
